@@ -228,6 +228,7 @@ If your organisation keeps a list of approved AI vendors, check the route agains
 - **[AI second opinion](docs/ai-second-opinion.md):** how the optional AI review works, what it sends, and how to test it.
 - **[Local rule cases](docs/rules.md):** every local rule with an example and its points.
 - **[Build, test and release](docs/development.md):** building, automated tests, sample messages, and the manual and live Gmail checklists.
+- **[Privacy policy](docs/privacy-policy.md):** what the extension reads, stores and sends.
 - **[Release checklist](docs/release-checklist.md):** the steps to publish a new version.
 
 ## License

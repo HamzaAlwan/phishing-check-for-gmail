@@ -6,6 +6,7 @@ import { releaseReady } from "../scripts/release-check.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const checklist = await read("../docs/release-checklist.md");
+const policy = await read("../docs/privacy-policy.md");
 const manifest = JSON.parse(await read("../extension/manifest.json"));
 const packageScript = await read("../scripts/package.mjs");
 
@@ -89,7 +90,16 @@ test("the checklists in docs/ are linked, not copied, and their anchors exist", 
   assert.ok(!checklist.includes("Load the build to be released, refresh Gmail"), "the smoke steps are not copied");
 });
 
-test("the policy text names what the code stores", () => {
+test("the checklist links the policy page and its public address instead of holding a copy", () => {
+  assert.ok(checklist.includes("(privacy-policy.md)"), "no link to the policy page");
+  assert.ok(
+    checklist.includes("https://github.com/HamzaAlwan/phishing-check-for-gmail/blob/main/docs/privacy-policy.md"),
+    "no public address",
+  );
+  assert.ok(!checklist.includes("Limited Use"), "the policy text is copied into the checklist");
+});
+
+test("the policy page names what the code stores", () => {
   for (const fact of [
     "Chrome Sync",
     "encrypted",
@@ -99,12 +109,11 @@ test("the policy text names what the code stores", () => {
     "20,000 characters",
     "Limited Use",
   ]) {
-    assert.ok(checklist.includes(fact), fact);
+    assert.ok(policy.includes(fact), fact);
   }
 });
 
-test("the policy text and the store answers name the Local model and Own server routes", () => {
-  const policy = /Policy text:([\s\S]*?)## 5\./u.exec(checklist)?.[1] ?? "";
+test("the policy page and the store answers name the Local model and Own server routes", () => {
   for (const fact of ["Local model", "Own server", "plain http", "this computer"])
     assert.ok(policy.includes(fact), `the policy text does not say "${fact}"`);
   const answers = /## 5\.([\s\S]*?)## 6\./u.exec(checklist)?.[1] ?? "";
