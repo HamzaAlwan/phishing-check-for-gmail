@@ -1,0 +1,144 @@
+/* The inbox video's frame: the cool ground of the banner video, the mail window drawn at 1.6x (the close-up layout)
+   with its folder list collapsed to icons, as the web mail people know does from its menu button; inset 40px from the
+   top and both sides and running off the bottom, so the rows and the marker's tip read at README width. */
+
+.sc-inbox .ss-stage {
+  overflow: hidden;
+  background: #dfe5ee;
+}
+
+.sc-inbox .in-zoom {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  transform: scale(1.6);
+  transform-origin: 0 0;
+}
+
+/* The folder list collapsed to its icons */
+.sc-inbox .mc-main {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.sc-inbox .mc-compose {
+  justify-content: center;
+  width: 52px;
+  margin: 0 0 14px 10px;
+  padding: 0;
+}
+
+.sc-inbox :is(.mc-compose__label, .mc-item__label, .mc-item__count, .mc-item .ss-bar) {
+  display: none;
+}
+
+.sc-inbox .mc-item {
+  justify-content: center;
+  width: 56px;
+  margin: 0 0 0 8px;
+  padding: 0;
+  border-radius: 16px;
+}
+
+.sc-inbox .mc-window {
+  width: 750px;
+  height: 560px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+/* The narrower window leaves the subject column less room: hold the date 12px clear of it */
+.sc-inbox .in-row .mc-row__text {
+  padding-right: 12px;
+}
+
+/* The marker, as extension/styles/gmail.css places it in a sender line of its own (data-place="line"): first in the
+   line, before the name, 16px, 6px before the name, centred on the name's text and lifted 1px; its negative block
+   margins keep the line's height. The sender column here is a flex line with a 6px gap, so the gap is taken out and
+   the marker's own 6px stands for it. The real marker is in place with the row's next paint and the name moves over at
+   once; here the marker opens its room over 220ms and eases in, so the change can be followed. The 6px is drawn as
+   padding inside the opening box rather than as a margin, so the box that grows is exactly the room the name moves
+   over (the rehearsal tool then sees the name carried by the flow); the icon and the name land where the real ones do. */
+.sc-inbox .in-from {
+  gap: 0;
+}
+
+.sc-inbox .gpc-list-marker[data-place='line'] {
+  --gpc-warn: #794409;
+  position: static;
+  display: inline-block;
+  flex: none;
+  align-self: center;
+  vertical-align: middle;
+  box-sizing: content-box;
+  inline-size: 0;
+  block-size: 16px;
+  margin: -4px 0;
+  padding-inline-end: 0;
+  line-height: 0;
+  color: var(--gpc-warn);
+  opacity: 0;
+  transform: translateY(-1px) scale(0.6);
+  transition:
+    inline-size 220ms cubic-bezier(0.2, 0, 0, 1),
+    padding 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms ease-out 60ms,
+    transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1) 60ms;
+}
+
+.sc-inbox .gpc-list-marker[data-place='line'][data-shown] {
+  inline-size: 16px;
+  padding-inline-end: 6px;
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.sc-inbox .gpc-list-marker .gpc-list-icon {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* Hover actions cover the date and the end of the snippet, as the web mail people know does */
+.sc-inbox .in-actions {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 18px;
+  background: linear-gradient(to right, transparent, var(--mc-read) 18px);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.sc-inbox .in-row[data-unread] .in-actions {
+  background: linear-gradient(to right, transparent, #fff 18px);
+}
+
+.sc-inbox .in-row[data-hover] .in-actions {
+  opacity: 1;
+}
+
+.sc-inbox .in-act {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background 0.12s ease;
+}
+
+.sc-inbox .in-act[data-hover] {
+  background: #e8eaed;
+}
+
+.sc-inbox .in-act[data-pressed] {
+  background: #dadce0;
+}
+
+/* The marker's tip (src/ui/list-tip.js) in the link tip's look (shared/link-guard.css). The scene places it from the
+   marker's box, as list-tip.js does: 6px under the marker, at its left edge. It never takes the pointer. */
+.sc-inbox .gpc-list-tip {
+  z-index: 5;
+}

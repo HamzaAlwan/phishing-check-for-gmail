@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" class="gpc-page gpc-popup-page">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phishing Check</title>
+    <link rel="stylesheet" href="styles/design.css">
+    <link rel="stylesheet" href="styles/pages.css">
+    <link rel="stylesheet" href="styles/report.css">
+    <script src="dist/popup.js" defer></script>
+  </head>
+  <body class="gpc-popup">
+    <!-- First paint, before dist/popup.js runs: the texts and `hidden` attributes below repeat the script's initial
+         state (stage "looking", AI setup "Checking…", the AI button's label). src/popup.js paint() replaces all of
+         them from presentPopup and presentAi; change both together. -->
+    <main>
+      <header class="page-heading">
+        <span class="brand-icon"><img src="icons/icon-48.png" width="30" height="30" alt=""></span>
+        <h1>Phishing check</h1>
+        <a id="open-help" class="text-button help-link" href="help.html" target="_blank" rel="noopener">Help</a>
+        <button id="open-settings" class="secondary-button" type="button">Settings</button>
+      </header>
+      <section id="health" class="health-notice" aria-labelledby="health-title" hidden>
+        <div role="alert"><h2 id="health-title">Checks are not running</h2></div>
+        <p id="health-text" class="hint"></p>
+        <button id="copy-diagnostics" class="secondary-button" type="button">Copy diagnostics</button>
+        <p id="health-status" class="hint" role="status"></p>
+        <pre id="health-diagnostics" class="ai-payload" tabindex="0" role="group" aria-label="Diagnostics" translate="no" hidden></pre>
+      </section>
+      <p id="empty" class="notice" role="status">Looking for an open Gmail message…</p>
+      <p id="empty-help" class="hint" hidden>Manual checks run when you ask. Automatic checks run when a message opens.</p>
+      <button id="open-gmail" class="secondary-button" type="button" hidden>Show the Gmail tab</button>
+      <section id="local-panel" class="local-panel" aria-labelledby="local-title" hidden>
+        <div id="message-field" hidden>
+          <label for="message">Message in this thread</label>
+          <div class="select-control"><select id="message" name="message"></select></div>
+        </div>
+        <div class="section-heading">
+          <h2 id="local-title">Local check</h2>
+          <span id="single-sender" class="single-sender" hidden></span>
+        </div>
+        <div id="result" class="gpc-report" aria-live="polite" hidden></div>
+        <footer id="popup-actions">
+          <div id="header-controls" hidden>
+            <p id="header-feedback" class="gpc-feedback" role="status" tabindex="-1"></p>
+            <button id="check-message" class="primary-button" type="button" hidden>Check this message</button>
+            <button id="check-headers" class="secondary-button" type="button" aria-describedby="header-feedback" hidden>Check headers</button>
+            <span id="header-mark" class="gpc-header-mark" role="img" aria-label="Headers retrieved." hidden>✓</span>
+            <button id="import-headers" class="secondary-button" type="button" hidden>Import Gmail headers</button>
+          </div>
+          <details id="more-actions" hidden>
+            <summary>More actions</summary>
+            <div id="decision">
+              <p id="trust-hint" class="hint">Trust only reduces weak signals, such as a generic greeting. A suspicious link or file stays visible.</p>
+              <div class="actions">
+                <button id="trust-sender" class="secondary-button" type="button" hidden>Trust this sender</button>
+                <button id="undo-trust" class="secondary-button" type="button" hidden>Undo</button>
+                <button id="note-miss" class="secondary-button" type="button">This looks wrong</button>
+                <button id="undo-note" class="secondary-button" type="button" hidden>Undo</button>
+                <button id="copy-summary" class="secondary-button" type="button">Copy IT summary</button>
+              </div>
+              <p id="decision-status" class="hint" role="status"></p>
+              <pre id="it-summary" class="ai-payload" tabindex="0" role="group" aria-label="IT summary" translate="no" hidden></pre>
+            </div>
+          </details>
+        </footer>
+      </section>
+      <section id="ai-panel" class="ai-panel" aria-labelledby="ai-title" hidden>
+        <div class="section-heading">
+          <h2 id="ai-title" tabindex="-1">AI second opinion</h2>
+          <span id="ai-state" class="connection-state">Checking…</span>
+        </div>
+        <p id="ai-description" class="hint ai-description">AI is off. Set it up in Settings.</p>
+        <p id="ai-feedback" class="gpc-feedback" role="status"></p>
+        <div id="ai-opinion" class="ai-opinion" aria-live="polite" hidden></div>
+        <div id="ai-sent" class="ai-sent" hidden>
+          <p id="ai-sent-note" class="hint"></p>
+          <div class="actions ai-sent-actions">
+            <button id="ai-stop" class="text-button" type="button" hidden>Cancel</button>
+            <button id="ai-sent-settings" class="text-button" type="button">Open AI settings</button>
+          </div>
+          <details id="ai-sent-details" hidden>
+            <summary>What was sent</summary>
+            <dl id="ai-sent-consent" class="ai-consent"></dl>
+            <div id="ai-sent-email"></div>
+            <details id="ai-sent-raw">
+              <summary>Data sent (JSON)</summary>
+              <pre id="ai-sent-payload" class="ai-payload" tabindex="0" role="group" translate="no" aria-label="Exact message data sent"></pre>
+            </details>
+          </details>
+        </div>
+        <button id="ai-setup" class="secondary-button" type="button" hidden>Set up AI</button>
+        <button id="ai-open" class="ai-button secondary-button" type="button" hidden>Review with AI</button>
+        <button id="ai-summary-only" class="secondary-button" type="button" hidden>Preview summary only</button>
+        <button id="ai-recovery-settings" class="secondary-button" type="button" hidden>Open AI settings</button>
+        <div id="ai-preview" class="ai-preview" hidden>
+          <label class="check-option"><input id="ai-include-email" type="checkbox" aria-describedby="ai-consent"> Include full visible email context</label>
+          <dl id="ai-consent" class="ai-consent"></dl>
+          <div id="ai-route-notes" hidden></div>
+          <p id="ai-email-hint" class="hint"></p>
+          <p id="ai-email-status" class="hint" role="status"></p>
+          <div id="ai-readable-preview"></div>
+          <details id="ai-data-summary">
+            <summary>What the AI receives</summary>
+            <dl id="ai-data-fields" class="ai-data-fields"></dl>
+          </details>
+          <details id="ai-raw-preview">
+            <summary>Data to send (JSON)</summary>
+            <pre id="ai-payload" class="ai-payload" tabindex="0" role="group" translate="no" aria-label="Exact message data to send"></pre>
+          </details>
+          <div class="actions ai-preview-actions">
+            <button id="ai-cancel" class="text-button" type="button">Cancel</button>
+            <button id="ai-send" class="primary-button" type="button">Send summary for AI review</button>
+          </div>
+        </div>
+      </section>
+      <p id="settings-error" class="hint" role="status"></p>
+    </main>
+  </body>
+</html>

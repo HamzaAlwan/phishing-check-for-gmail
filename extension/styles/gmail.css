@@ -1,0 +1,1007 @@
+.gpc-banner {
+  --gpc-reading-width: 66rem;
+  --gpc-inline-padding: 12px;
+  --gpc-banner-background: var(--gpc-card);
+  --gpc-banner-border: var(--gpc-rule);
+  --gpc-banner-ink: var(--gpc-ink-primary);
+  --gpc-banner-muted: var(--gpc-ink-quiet);
+  --gpc-banner-focus: var(--gpc-ink-primary);
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: block;
+  max-inline-size: calc(var(--gpc-reading-width) + 2 * var(--gpc-inline-padding) + 2px);
+  margin: 8px 0 16px;
+  padding: 8px var(--gpc-inline-padding);
+  border: 1px solid var(--gpc-banner-border);
+  border-radius: 16px;
+  background: var(--gpc-banner-background);
+  box-shadow: var(--gpc-lift);
+  color: var(--gpc-banner-ink);
+  text-align: start;
+  font: 13px/1.45 var(--gpc-sans);
+}
+
+/* Gmail indents every list item on its pages by 15px. Its rule cannot be out-ranked by a selector whose strength is
+   unknown, hence !important, as for the link warning below. No list in the banner uses a side margin of its own. */
+.gpc-banner li {
+  margin-inline: 0 !important;
+}
+
+/* Suspicious and Likely phishing tint the whole card: a full border and a light wash mixed from the risk colour.
+   Low risk and not checked keep the neutral card. The change is immediate, never animated, so a warning reads at once. */
+.gpc-banner:is([data-risk="suspicious"], [data-risk="likely-phishing"]) {
+  --gpc-banner-border: color-mix(in oklab, var(--gpc-risk) 42%, var(--gpc-card));
+  --gpc-banner-background: color-mix(in oklab, var(--gpc-risk-wash) 60%, var(--gpc-card));
+}
+.gpc-banner .gpc-label.gpc-label-warning {
+  min-height: 24px;
+}
+
+.gpc-banner .gpc-score-summary {
+  margin: 0;
+}
+.gpc-banner .gpc-label {
+  min-height: 22px;
+  border: 1px solid color-mix(in oklab, currentColor 24%, transparent);
+  font-weight: 600;
+}
+.gpc-banner .gpc-summary {
+  min-height: 32px;
+}
+.gpc-banner .gpc-summary-note {
+  color: var(--gpc-banner-muted);
+  font-size: 12px;
+}
+.gpc-banner .gpc-summary-score {
+  margin: 0;
+  color: var(--gpc-banner-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.gpc-banner .gpc-summary .gpc-auth-inline {
+  flex: 0 1 auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gpc-banner .gpc-summary .gpc-auth-methods {
+  width: auto;
+  flex-basis: auto;
+}
+.gpc-banner-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* Start, not centre: a row that grows (a status line under the buttons) never moves the label. */
+  align-items: start;
+  gap: 8px 20px;
+}
+/* The details region opens and closes by animating its grid row between 0fr and 1fr (Chrome 107+), only when the
+   user presses Details (data-motion, set in script); a new result opens or closes it at once, so a warning is never
+   delayed. It is hidden only once closed, and `inert` (set in script) takes it out of the tab order at once. */
+.gpc-details {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.gpc-banner[data-collapsed="true"] > .gpc-details {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+.gpc-banner[data-motion="toggle"] > .gpc-details {
+  transition:
+    grid-template-rows var(--gpc-motion-standard) var(--gpc-ease-out),
+    visibility 0s linear 0s;
+}
+.gpc-banner[data-motion="toggle"][data-collapsed="true"] > .gpc-details {
+  transition:
+    grid-template-rows var(--gpc-motion-standard) var(--gpc-ease-out),
+    visibility 0s linear var(--gpc-motion-standard);
+}
+/* Fully open and at rest, nothing needs clipping, so a tip at the bottom of the details can hang below the banner. */
+.gpc-banner:not([data-motion], [data-collapsed="true"]) > .gpc-details {
+  overflow: visible;
+}
+.gpc-details > .gpc-report {
+  min-height: 0;
+}
+.gpc-details > .gpc-report:empty {
+  display: none;
+}
+.gpc-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Every section under the top bar starts with the same hairline, so the bar reads the same open or closed.
+   The gap and hairline are content of the report, not its own margin, border or padding: a 0fr row cannot shrink
+   below those, which left 21px under the top bar of a collapsed banner. */
+.gpc-details > .gpc-report:not(:empty)::before {
+  content: "";
+  display: block;
+  margin-block-start: 8px;
+  padding-block-end: 12px;
+  border-top: 1px solid var(--gpc-banner-border);
+}
+.gpc-banner .gpc-guidance {
+  margin-block: 0 10px;
+}
+.gpc-banner .gpc-group {
+  margin-top: 10px;
+}
+.gpc-banner .gpc-findings li + li {
+  margin-top: 4px;
+}
+.gpc-banner .gpc-arithmetic {
+  border-top-color: var(--gpc-banner-border);
+}
+/* On a wide banner each section's name sits in a narrow left column beside its content, so a warning reads as a
+   short table of reasons instead of a long page. */
+@container (min-width: 680px) {
+  .gpc-banner :is(.gpc-guidance, .gpc-why-line, .gpc-group-block) {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+  .gpc-banner .gpc-group-block {
+    margin-top: 10px;
+  }
+  .gpc-banner .gpc-group-block :is(.gpc-group, .gpc-findings),
+  .gpc-banner .gpc-guidance .gpc-actions {
+    margin-top: 0;
+  }
+  .gpc-banner :is(.gpc-weak, .gpc-arithmetic, .gpc-note-row) {
+    margin-inline-start: calc(8.5rem + 16px);
+  }
+  /* The authentication results keep to the same two columns: their title in the name column when they stand
+     alone, the findings' column when they follow failed checks. The 8px margin and the row's 8px gap make 16px. */
+  .gpc-banner .gpc-group-block > .gpc-auth {
+    grid-column: 2;
+  }
+  .gpc-banner .gpc-extra > .gpc-auth > strong {
+    flex: 0 0 8.5rem;
+    margin-inline-end: 8px;
+  }
+  .gpc-banner .gpc-extra > .gpc-auth > .gpc-note {
+    padding-inline-start: calc(8.5rem + 16px);
+  }
+}
+.gpc-banner .gpc-extra > :first-child {
+  margin-top: 0;
+}
+.gpc-banner .gpc-button[hidden] {
+  display: none;
+}
+.gpc-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  max-width: 30rem;
+  min-width: 0;
+  /* Pinned to the top so the buttons stay put when the summary beside them changes height (Details open or closed). */
+  align-self: start;
+}
+
+.gpc-banner-actions .gpc-feedback {
+  flex-basis: 100%;
+  justify-content: flex-end;
+  text-align: end;
+}
+.gpc-banner-actions .gpc-feedback:focus-visible {
+  outline: 2px solid var(--gpc-banner-focus);
+  outline-offset: 2px;
+}
+/* "Headers retrieved" is already the button's label: the matching status is announced but never drawn twice. */
+.gpc-banner-actions .gpc-feedback[data-kind="success"] {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+/* The banner, the click warning and the health notice share one button. */
+.gpc-banner .gpc-button,
+.gpc-link-warning .gpc-button,
+.gpc-health .gpc-button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--gpc-edge);
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.gpc-banner .gpc-button {
+  color: var(--gpc-banner-ink);
+  white-space: normal;
+}
+
+.gpc-banner .gpc-button:hover {
+  background: var(--gpc-inset);
+}
+.gpc-banner .gpc-button:is(:disabled, [aria-disabled="true"]):hover {
+  background: transparent;
+}
+.gpc-banner .gpc-ai-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gpc-banner .gpc-scan-button {
+  --button-fill: var(--gpc-banner-ink);
+  border-color: transparent;
+  background: var(--button-fill);
+  color: var(--gpc-shell);
+}
+/* Send stays the ink-filled primary in Gmail, so the optional, data-leaving action never outranks the verdict. */
+.gpc-banner .gpc-scan-button:hover {
+  background: var(--button-fill);
+  filter: brightness(0.94);
+}
+/* Same top margin open or closed, so toggling Details never moves the top bar. */
+.gpc-banner[data-collapsed="true"] {
+  margin-block-end: 10px;
+}
+/* The thread summary line: its own font, ink and theme, one line of buttons that lead to the messages. It starts 17px
+   in, on the column of Gmail's back arrow and of the notice card (.gpc-health), never flush with the main area's edge. */
+.gpc-rollup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-block-size: 26px;
+  margin: 0 0 10px;
+  margin-inline-start: 17px;
+  color: var(--gpc-ink-primary);
+  font: 13px/1.4 var(--gpc-sans);
+  text-align: start;
+}
+.gpc-rollup-title {
+  color: var(--gpc-ink-quiet);
+}
+.gpc-rollup-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--gpc-edge);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gpc-ink-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--gpc-motion-fast) var(--gpc-ease-out);
+}
+.gpc-rollup-count:hover {
+  background: var(--gpc-inset);
+}
+.gpc-rollup-count:focus-visible {
+  outline: 2px solid var(--gpc-ink-primary);
+  outline-offset: 2px;
+}
+.gpc-rollup-count[data-risk="suspicious"] {
+  --gpc-risk: var(--gpc-warn);
+  --gpc-risk-wash: var(--gpc-warn-wash);
+}
+.gpc-rollup-count[data-risk="likely-phishing"] {
+  --gpc-risk: var(--gpc-bad);
+  --gpc-risk-wash: var(--gpc-bad-wash);
+}
+.gpc-rollup-count[data-risk] {
+  border-color: color-mix(in oklab, var(--gpc-risk) 40%, transparent);
+  background: var(--gpc-risk-wash);
+  color: var(--gpc-risk);
+  font-weight: 600;
+}
+.gpc-rollup-icon {
+  width: 14px;
+  height: 14px;
+}
+.gpc-banner .gpc-button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.62;
+  cursor: wait;
+}
+.gpc-banner .gpc-scan-button:disabled {
+  background: var(--gpc-inset);
+  color: var(--gpc-banner-muted);
+  border-color: var(--gpc-banner-border);
+  opacity: 1;
+}
+.gpc-banner .gpc-button[data-checked="true"] {
+  opacity: 1;
+  cursor: default;
+  border-color: transparent;
+  background: transparent;
+  color: var(--gpc-banner-muted);
+}
+.gpc-banner .gpc-header-button[data-checked="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 4px;
+  margin-inline-end: 8px;
+  border-inline-start: 2px solid light-dark(#1e7a46, #6fd197);
+  border-bottom: 2px solid light-dark(#1e7a46, #6fd197);
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+/* A quiet text action at the bottom of the details: report a false alarm or a miss. */
+.gpc-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--gpc-banner-muted);
+}
+.gpc-banner .gpc-text-button {
+  min-block-size: 24px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--gpc-banner-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gpc-banner .gpc-text-button:hover {
+  color: var(--gpc-banner-ink);
+}
+.gpc-banner .gpc-text-button[hidden],
+.gpc-note-status:empty {
+  display: none;
+}
+.gpc-banner .gpc-text-button:focus-visible {
+  outline: 2px solid var(--gpc-banner-focus);
+  outline-offset: 2px;
+}
+.gpc-banner .gpc-button:focus-visible {
+  outline: 2px solid var(--gpc-banner-focus);
+  outline-offset: 2px;
+}
+.gpc-banner .gpc-summary:focus-visible {
+  outline: 2px solid var(--gpc-banner-focus);
+  outline-offset: 3px;
+}
+
+.gpc-ai-inline {
+  box-sizing: border-box;
+  min-width: 0;
+  margin-block-start: 8px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--gpc-banner-border);
+}
+.gpc-ai-inline [hidden],
+.gpc-ai-inline[hidden] {
+  display: none;
+}
+/* The AI panel opens and closes like Details: its row animates between 0fr and 1fr. The panel keeps its own margin,
+   border and padding, so a plain wrapper is the grid item. `hidden` is set at once; `display` follows when the
+   row has closed (allow-discrete, Chrome 117+), and the first open starts from 0fr (@starting-style, Chrome 117+). */
+.gpc-ai-region {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition: grid-template-rows var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-ai-region:has(> .gpc-ai-clip > .gpc-ai-inline[hidden]) {
+  grid-template-rows: 0fr;
+}
+.gpc-ai-clip {
+  min-height: 0;
+}
+.gpc-ai-region .gpc-ai-inline {
+  transition:
+    display var(--gpc-motion-standard) allow-discrete,
+    opacity var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-ai-region .gpc-ai-inline[hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+@starting-style {
+  .gpc-ai-region {
+    grid-template-rows: 0fr;
+  }
+  .gpc-ai-region .gpc-ai-inline:not([hidden]) {
+    opacity: 0;
+  }
+}
+.gpc-ai-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.gpc-ai-inline .gpc-ai-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gpc-ai-title .gpc-icon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--gpc-lime);
+  color: var(--gpc-lime-ink);
+}
+.gpc-ai-hint {
+  margin: 4px 0 0;
+  color: var(--gpc-banner-muted);
+  font-size: 12px;
+}
+/* Consent as three plain rows: what is sent, to whom, and what is hidden. */
+.gpc-ai-consent {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gpc-ai-consent dt {
+  font-weight: 600;
+}
+.gpc-ai-consent dd {
+  margin: 0;
+}
+.gpc-ai-model {
+  color: var(--gpc-banner-ink);
+  font-weight: 500;
+}
+.gpc-ai-inline .gpc-feedback:not(:empty) {
+  margin-block: 10px;
+}
+.gpc-ai-inline[data-phase="loading"] {
+  min-block-size: 76px;
+}
+.gpc-ai-inline .gpc-feedback[data-kind="loading"]::before {
+  content: "";
+  flex: 0 0 10px;
+  height: 10px;
+  border: 2px solid var(--gpc-banner-border);
+  border-top-color: var(--gpc-banner-ink);
+  border-radius: 50%;
+  animation: gpc-spin 0.75s linear infinite;
+}
+.gpc-ai-preview,
+.gpc-ai-opinion,
+.gpc-ai-sent,
+.gpc-ai-recovery {
+  margin-top: 8px;
+}
+.gpc-ai-recovery:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gpc-ai-inline :is(.gpc-ai-preview, .gpc-ai-opinion) {
+  max-width: 100%;
+}
+.gpc-ai-opinion {
+  overflow-wrap: anywhere;
+}
+.gpc-ai-inline .gpc-ai-verdict {
+  margin: 0;
+}
+.gpc-ai-inline .gpc-ai-verdict[data-verdict="low-risk"] {
+  border-color: color-mix(in srgb, var(--gpc-risk) 22%, transparent);
+  background: color-mix(in srgb, var(--gpc-risk-wash) 50%, var(--gpc-banner-background));
+}
+.gpc-ai-inline .gpc-ai-verdict-label {
+  margin-inline-end: 0;
+}
+.gpc-ai-fields {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--gpc-inset);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.gpc-ai-fields dt {
+  font-weight: 500;
+}
+.gpc-ai-fields dd {
+  margin: 0;
+  color: var(--gpc-banner-muted);
+}
+.gpc-ai-inline :is(.gpc-ai-preview, .gpc-ai-sent) details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: fit-content;
+  min-height: 28px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 7px;
+  color: var(--gpc-banner-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.gpc-ai-inline :is(.gpc-ai-preview, .gpc-ai-sent) details > summary::-webkit-details-marker {
+  display: none;
+}
+/* The sent record's disclosures: labels line up with the text above, the hover fill reaches into the gutter. */
+.gpc-ai-sent details > summary {
+  margin-inline-start: -4px;
+}
+/* No lone word on the last line of the sent line in a narrow banner. */
+.gpc-ai-sent > .gpc-ai-hint {
+  text-wrap: pretty;
+}
+.gpc-ai-inline :is(.gpc-ai-preview, .gpc-ai-sent) details > summary:hover {
+  background: var(--gpc-inset);
+}
+:is(.gpc-ai-receives, .gpc-ai-sent-details) > summary h4 {
+  margin: 0;
+  color: var(--gpc-banner-ink);
+  font: inherit;
+}
+.gpc-ai-sharing {
+  margin-block: 4px;
+}
+.gpc-ai-email-choice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.gpc-ai-email-choice:hover,
+.gpc-ai-email-choice:focus-within {
+  background: var(--gpc-inset);
+}
+.gpc-ai-email-choice input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--gpc-banner-ink);
+}
+.gpc-ai-sharing .gpc-ai-hint {
+  margin-block: 0;
+}
+.gpc-ai-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gpc-banner-border);
+}
+/* The disclosures stack as a list, so opening one never moves the other sideways; Cancel and Send stay on the top row. */
+.gpc-ai-inspect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  font-size: 12px;
+}
+.gpc-ai-json {
+  max-height: min(10rem, 30vh);
+  overflow: auto;
+  padding: 8px;
+  margin: 4px 0;
+  border-radius: 6px;
+  border: 1px solid var(--gpc-banner-border);
+  background: var(--gpc-inset);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.4 var(--gpc-mono);
+}
+.gpc-ai-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.gpc-ai-send-status {
+  flex: 1 1 100%;
+}
+.gpc-banner .gpc-ai-cancel {
+  background: transparent;
+  border-color: transparent;
+}
+.gpc-ai-inline :is(input, summary, pre, h3):focus-visible {
+  outline: 2px solid var(--gpc-banner-focus);
+  outline-offset: 2px;
+}
+
+@container (min-width: 680px) {
+  .gpc-ai-fields {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1.18fr);
+  }
+  .gpc-ai-fields dt:nth-of-type(even) {
+    padding-inline-start: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpc-ai-inline .gpc-feedback[data-kind="loading"]::before {
+    animation: none;
+  }
+}
+
+@container (max-width: 660px) {
+  .gpc-banner-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gpc-banner-actions {
+    justify-content: flex-start;
+  }
+  .gpc-banner-actions .gpc-feedback {
+    justify-content: flex-start;
+    text-align: start;
+  }
+}
+
+@container (max-width: 350px) {
+  .gpc-banner .gpc-banner-actions .gpc-button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .gpc-banner .gpc-banner-actions [data-checked="true"] {
+    padding-inline: 0;
+  }
+  .gpc-ai-controls {
+    flex: 1 1 100%;
+  }
+  .gpc-ai-controls .gpc-scan-button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Click-time link warning. Email styles often reset link decoration inline, hence !important. */
+a[data-gpc-flag] {
+  text-decoration-line: underline !important;
+  text-decoration-style: wavy !important;
+  text-decoration-color: #c5221f !important;
+  text-decoration-thickness: 1.5px !important;
+  text-underline-offset: 3px !important;
+  background-color: color-mix(in oklab, #c5221f 10%, transparent) !important;
+  border-radius: 2px;
+}
+/* On a dark message the red mark is lighter, so it keeps 3:1 against the page and its own tint. */
+a[data-gpc-flag][data-gpc-flag-theme="dark"] {
+  text-decoration-color: #ff8a80 !important;
+  background-color: color-mix(in oklab, #ff8a80 12%, transparent) !important;
+}
+.gpc-link-tip,
+.gpc-link-warning {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  /* The control edge, so a floating surface separates from a dark page as well as a light one. */
+  border: 1px solid var(--gpc-control-edge);
+  background: var(--gpc-card);
+  box-shadow:
+    var(--gpc-lift),
+    0 8px 24px light-dark(#17191626, #0008);
+  color: var(--gpc-ink-primary);
+  font: 13px/1.45 var(--gpc-sans);
+  text-align: start;
+}
+.gpc-link-tip[hidden] {
+  display: none;
+}
+.gpc-link-tip {
+  max-inline-size: min(28rem, calc(100vw - 16px));
+  padding: 4px 8px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+/* Invisible bridges over the 6px between link and tip, so the pointer can move onto the tip without losing it. */
+.gpc-link-tip[data-via="focus"] {
+  pointer-events: none;
+}
+.gpc-link-tip::before,
+.gpc-link-tip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 8px;
+}
+.gpc-link-tip::before {
+  inset-block-end: 100%;
+}
+.gpc-link-tip::after {
+  inset-block-start: 100%;
+}
+.gpc-link-tip,
+.gpc-link-warning {
+  max-block-size: calc(100vh - 16px);
+}
+/* The message-list marker's tip (src/ui/list-tip.js) wears the link tip's look; it never takes a click meant for the
+   row, so it needs no bridges. */
+.gpc-list-tip {
+  pointer-events: none;
+}
+.gpc-link-warning {
+  inline-size: min(26rem, calc(100vw - 16px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gpc-link-warning p {
+  margin: 0 0 8px;
+}
+.gpc-link-warning-title {
+  font-weight: 600;
+}
+.gpc-link-warning-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.gpc-link-warning-row {
+  display: contents;
+}
+.gpc-link-warning-facts dt {
+  color: var(--gpc-ink-quiet);
+}
+.gpc-link-warning-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.gpc-link-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+/* Who is asking: the extension's name, small and quiet, at the start of the action row. */
+.gpc-link-warning-source {
+  margin-inline-end: auto;
+  color: var(--gpc-ink-quiet);
+  font-size: 12px;
+}
+.gpc-link-warning .gpc-button {
+  color: var(--gpc-ink-primary);
+}
+.gpc-link-warning .gpc-link-cancel {
+  background: var(--gpc-ink-primary);
+  color: var(--gpc-card);
+  border-color: var(--gpc-ink-primary);
+}
+.gpc-link-warning .gpc-button:hover,
+.gpc-health .gpc-button:hover {
+  background: var(--gpc-inset);
+}
+.gpc-link-warning .gpc-link-cancel:hover {
+  background: var(--gpc-ink-primary);
+  filter: brightness(1.15);
+}
+.gpc-link-warning .gpc-button:focus-visible {
+  outline: 2px solid var(--gpc-ink-primary);
+  outline-offset: 2px;
+}
+
+/* Gmail page health: one card for both states, "Checks are not running" and "Reload this tab" (src/ui/health-notice.js).
+   One row on a wide page: the icon, the title and sentence, the action at the end; the action wraps under the text
+   when narrow. The banner's card (radius, edge, lift) at a readable measure, in a neutral tone: it is about the
+   extension, not about a message, so it never takes a risk colour. */
+.gpc-health {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-inline-size: 46rem;
+  margin: 8px 0 16px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--gpc-edge);
+  border-radius: 16px;
+  background: var(--gpc-card);
+  box-shadow: var(--gpc-lift);
+  color: var(--gpc-ink-primary);
+  font: 13px/1.45 var(--gpc-sans);
+  text-align: start;
+}
+.gpc-health:focus {
+  outline: none;
+}
+/* Inside Gmail's main area the card starts 17px in from the edge (at Gmail's default density): on the checkbox
+   column in the message list, and on the back arrow's column in an open conversation. In the list it keeps about the
+   same space above it as below it: the list's own toolbar adds a few pixels under it. */
+:not(body) > .gpc-health {
+  margin-inline-start: 17px;
+}
+:not(body):has(tr.zA) > .gpc-health {
+  margin-block: 8px 4px;
+}
+body > .gpc-health {
+  position: fixed;
+  z-index: 2147483000;
+  inset-block-start: 8px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: min(46rem, calc(100vw - 16px));
+}
+.gpc-health .gpc-health-icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  color: var(--gpc-ink-quiet);
+}
+.gpc-health-body {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+}
+.gpc-health p {
+  margin: 0;
+}
+.gpc-health-title {
+  font-weight: 600;
+}
+.gpc-health-text {
+  color: var(--gpc-ink-quiet);
+}
+.gpc-health-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.gpc-health-status,
+.gpc-health-output {
+  flex: 1 1 100%;
+}
+.gpc-health-status:empty {
+  display: none;
+}
+.gpc-health-output {
+  max-block-size: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--gpc-inset);
+  font: 12px/1.4 var(--gpc-mono);
+}
+.gpc-health-output[hidden] {
+  display: none;
+}
+/* Each state shows only its own action. */
+.gpc-health .gpc-button[hidden] {
+  display: none;
+}
+.gpc-health .gpc-button {
+  color: var(--gpc-ink-primary);
+  white-space: nowrap;
+}
+/* Reload tab: the ink-filled primary, as the banner's main action and the link warning's Cancel. */
+.gpc-health .gpc-health-reload {
+  border-color: var(--gpc-ink-primary);
+  background: var(--gpc-ink-primary);
+  color: var(--gpc-card);
+}
+.gpc-health .gpc-health-reload:hover {
+  background: var(--gpc-ink-primary);
+  filter: brightness(1.15);
+}
+.gpc-health .gpc-button:focus-visible {
+  outline: 2px solid var(--gpc-ink-primary);
+  outline-offset: 2px;
+}
+
+/* Motion: buttons ease between hover, press and disabled; the click warning, the health notice and the
+   destination tooltip arrive with a short move. The warning and the notice never fade, so they read at once. */
+.gpc-banner .gpc-button,
+.gpc-link-warning .gpc-button,
+.gpc-health .gpc-button {
+  transition:
+    background-color var(--gpc-motion-fast) var(--gpc-ease-out),
+    border-color var(--gpc-motion-fast) var(--gpc-ease-out),
+    color var(--gpc-motion-fast) var(--gpc-ease-out),
+    opacity var(--gpc-motion-fast) var(--gpc-ease-out),
+    transform var(--gpc-motion-fast) var(--gpc-ease-out);
+}
+:is(.gpc-banner, .gpc-link-warning, .gpc-health) .gpc-button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+.gpc-banner .gpc-header-button[data-checked="true"]::before {
+  animation: gpc-pop var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-link-warning,
+.gpc-health {
+  animation: gpc-settle var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-link-tip:not([hidden]) {
+  animation: gpc-appear var(--gpc-motion-fast) var(--gpc-ease-out);
+}
+
+/* Message-list marker: the Suspicious triangle in the Suspicious ink (--gpc-warn). Where the senders have
+   a line of their own it comes first in that line, before the names (data-place="line", below). Otherwise it sits at the end of the sender
+   cell, placed over the cell, so the row keeps its height and layout; the sender names end 20px earlier to make room. */
+.gpc-list-marker {
+  --gpc-warn: light-dark(#794409, #ffcf89);
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: -8px;
+  color: var(--gpc-warn);
+  color-scheme: light dark;
+  pointer-events: auto;
+}
+.gpc-list-marker[data-gpc-theme="light"] {
+  color-scheme: light;
+}
+.gpc-list-marker[data-gpc-theme="dark"] {
+  color-scheme: dark;
+}
+.gpc-list-marker .gpc-list-icon {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 2.25;
+}
+td:has(> .gpc-list-marker) {
+  position: relative;
+}
+td:has(> .gpc-list-marker) > :not(.gpc-list-marker) {
+  margin-inline-end: 20px;
+}
+/* In the visible sender line (live Gmail's div.yW; list-markers.js sets data-place="line"), first, before the names:
+   inline in a block line, a fixed item in a flex line, centred on the text either way. The negative block margins
+   leave an 8px margin box, centred like the icon, so the marker never makes the line taller (a 16px icon would in a
+   line of normal height), and the row and the subject do not move. vertical-align: middle centres on the x-height,
+   about 1px below the centre of the name's text in Arial and Roboto (measured in list-markers.test.js), hence the
+   1px lift; a flex line centres exactly and stays within 1px with it. */
+.gpc-list-marker[data-place="line"] {
+  position: static;
+  display: inline-block;
+  flex: none;
+  align-self: center;
+  vertical-align: middle;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: -4px 0;
+  margin-inline-end: 6px;
+  line-height: 0;
+  transform: translateY(-1px);
+}

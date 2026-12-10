@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { openExtensionPage, thread, withFixture } from "./harness.js";
+
+// Gmail keeps the original address in href and its own redirect in data-saferedirecturl.
+const page = thread.replace(
+  '<p>Read the guide at <a href="https://support.shop.example/help">shop.example</a>.</p>',
+  '<p>Your account is on hold. <a id="bad" href="https://evil-site.example/login" target="_blank" rel="noopener" data-saferedirecturl="https://www.google.com/url?q=https://evil-site.example/login&amp;source=gmail">paypal.com</a></p>' +
+    '<p>Read the guide at <a id="good" href="https://support.shop.example/help" target="_blank" rel="noopener">shop.example</a>.</p>',
+);
+const modifier = process.platform === "darwin" ? "Meta" : "Control";
+
+// Destinations answer with a blank page so an opened tab keeps its address.
+function serveDestinations(context) {
+  return context.route(/^https:\/\/(?:evil-site|support\.shop)\.example\//u, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>destination</title>" }),
+  );
+}
+
+async function noNewPage(context, action) {
+  const before = context.pages().length;
+  await action();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(context.pages().length, before, "a tab opened");
+}
+
+test("a flagged link is marked and interrupted for mouse, keyboard, middle and modifier clicks; Open anyway opens it once", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveDestinations(context);
+      const bad = gmail.locator("#bad");
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      assert.equal(await gmail.locator("#good").getAttribute("data-gpc-flag"), null);
+      const dialog = gmail.getByRole("alertdialog");
+
+      await noNewPage(context, () => bad.click());
+      await dialog.waitFor();
+      assert.match(await dialog.innerText(), /Check this link before opening it/u);
+      assert.match(await dialog.innerText(), /paypal\.com/u);
+      assert.match(await dialog.innerText(), /evil-site\.example/u);
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Cancel");
+      await gmail.keyboard.press("Tab");
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Open anyway");
+      await gmail.keyboard.press("Tab");
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Cancel");
+      await gmail.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      assert.equal(await gmail.evaluate(() => document.activeElement.id), "bad");
+
+      await noNewPage(context, () => gmail.keyboard.press("Enter"));
+      await dialog.waitFor();
+      await gmail.keyboard.press("Enter");
+      await dialog.waitFor({ state: "detached" });
+
+      await noNewPage(context, () => bad.click({ button: "middle" }));
+      await dialog.waitFor();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await noNewPage(context, () => bad.click({ modifiers: [modifier] }));
+      await dialog.waitFor();
+
+      // A page script cannot click through the warning.
+      await noNewPage(context, () => gmail.evaluate(() => document.querySelector(".gpc-link-open").click()));
+      assert.equal(await dialog.count(), 1);
+
+      const opened = context.waitForEvent("page");
+      await dialog.getByRole("button", { name: "Open anyway" }).click();
+      const tab = await opened;
+      assert.equal(tab.url(), "https://evil-site.example/login");
+      assert.equal(await tab.evaluate(() => window.opener), null);
+      await dialog.waitFor({ state: "detached" });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.equal(context.pages().length, 2);
+    },
+    page,
+    { mode: "automatic" },
+  );
+});
+
+test("an unflagged link opens normally and a flagged one shows its destination on hover and focus", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveDestinations(context);
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      const opened = context.waitForEvent("page");
+      await gmail.locator("#good").click();
+      assert.equal((await opened).url(), "https://support.shop.example/help");
+      assert.equal(await gmail.getByRole("alertdialog").count(), 0);
+
+      const tip = gmail.getByRole("tooltip");
+      await gmail.locator("#bad").hover();
+      await tip.waitFor();
+      assert.equal(await tip.textContent(), "Goes to evil-site.example");
+      await gmail.mouse.move(0, 0);
+      await tip.waitFor({ state: "hidden" });
+      await gmail.locator("#bad").focus();
+      await tip.waitFor();
+      assert.equal(await gmail.locator("#bad").getAttribute("aria-describedby"), "gpc-link-tip");
+    },
+    page,
+    { mode: "automatic" },
+  );
+});
+
+test("no tip while the warning is open", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveDestinations(context);
+      const bad = gmail.locator("#bad");
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      const dialog = gmail.getByRole("alertdialog");
+      await noNewPage(context, () => bad.click());
+      await dialog.waitFor();
+      await gmail.mouse.move(0, 0);
+      await bad.hover();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.equal(await gmail.locator("#gpc-link-tip").isVisible(), false, "the tip stays hidden");
+      assert.equal(await bad.getAttribute("aria-describedby"), null);
+      assert.equal(await dialog.count(), 1, "the warning is still open");
+    },
+    page,
+    { mode: "automatic" },
+  );
+});
+
+// Gmail can replace a message's links while one is hovered or its warning is open. The tip and the warning go with
+// the link they belong to at the next refresh, here caused by a settings change.
+test("the tip and the warning go when Gmail replaces their link", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveDestinations(context);
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+      const replaceBad = () =>
+        gmail.evaluate(() => {
+          const old = document.querySelector("#bad");
+          const copy = old.cloneNode(true);
+          copy.removeAttribute("data-gpc-flag");
+          copy.removeAttribute("aria-describedby");
+          old.replaceWith(copy);
+        });
+      const tip = gmail.locator("#gpc-link-tip");
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      await gmail.locator("#bad").hover();
+      await tip.waitFor();
+      await replaceBad();
+      await worker.evaluate(() => chrome.storage.sync.set({ allowlist: ["other.example"] }));
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      // The pointer still rests where the old link was, so the tip may open again for the new link under it (Chrome
+      // sends a mouse move when the element under the pointer changes). What must not remain is a tip that belongs to
+      // the replaced link: the tip is hidden, or the link now in the page is the one it describes.
+      await gmail.waitForFunction(() => {
+        const shown = document.querySelector("#gpc-link-tip");
+        return (
+          !shown ||
+          shown.hidden ||
+          document.querySelector("#bad").getAttribute("aria-describedby")?.split(" ").includes("gpc-link-tip")
+        );
+      });
+
+      const dialog = gmail.getByRole("alertdialog");
+      await noNewPage(context, () => gmail.locator("#bad").click());
+      await dialog.waitFor();
+      await replaceBad();
+      await worker.evaluate(() => chrome.storage.sync.set({ allowlist: ["another.example"] }));
+      await dialog.waitFor({ state: "detached" });
+    },
+    page,
+    { mode: "automatic" },
+  );
+});
+
+test("in Manual mode an unchecked message is never interrupted; after a check it is", async () => {
+  await withFixture(async ({ gmail, context }) => {
+    await serveDestinations(context);
+    await gmail.getByText("Not checked", { exact: true }).waitFor();
+    assert.equal(await gmail.locator("#bad").getAttribute("data-gpc-flag"), null);
+    const opened = context.waitForEvent("page");
+    await gmail.locator("#bad").click();
+    await (await opened).close();
+    await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
+    await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+    await noNewPage(context, () => gmail.locator("#bad").click());
+    await gmail.getByRole("alertdialog").waitFor();
+  }, page);
+});
+
+test("turning off Warn before opening flagged links removes marks and interruptions", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveDestinations(context);
+      await gmail.locator('#bad[data-gpc-flag="mismatch"]').waitFor({ state: "attached" });
+      const options = await openExtensionPage(context, gmail, "options.html");
+      const toggle = options.getByLabel("Warn before opening flagged links");
+      assert.equal(await toggle.isChecked(), true);
+      await toggle.uncheck();
+      await options.getByText("Settings saved.", { exact: true }).waitFor();
+      assert.equal((await options.evaluate(() => chrome.storage.sync.get("warnLinks"))).warnLinks, false);
+      await gmail.bringToFront();
+      await gmail.locator("#bad:not([data-gpc-flag])").waitFor({ state: "attached" });
+      const opened = context.waitForEvent("page");
+      await gmail.locator("#bad").click();
+      assert.equal((await opened).url(), "https://evil-site.example/login");
+      assert.equal(await gmail.getByRole("alertdialog").count(), 0);
+    },
+    page,
+    { mode: "automatic" },
+  );
+});

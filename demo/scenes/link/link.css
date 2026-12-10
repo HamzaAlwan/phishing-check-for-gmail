@@ -1,0 +1,22 @@
+/* The link video's frame: the banner video's ground and window (a cool ground, the mail window pinned a 40px
+   gutter from the top and both sides and running off the bottom). */
+
+.sc-link .ss-stage {
+  overflow: hidden;
+  background: #dfe5ee;
+}
+
+.sc-link .mc-window {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 1200px;
+  height: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+/* The reading column ends short of the window's right edge, as a reading pane with a side rail does, so the banner,
+   the sentence and the warning fit one push-in at about 1.4x with nothing cut */
+.sc-link .mc-message__content {
+  max-width: 912px;
+}

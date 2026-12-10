@@ -1,0 +1,180 @@
+/* The extension's link tip and click warning, copied from extension/styles/gmail.css (.gpc-link-tip,
+   .gpc-link-warning and their parts) and report.css (.gpc-host), light theme. The tokens come from gpc.css, which
+   already lists both classes; the one token it lacks, the control edge, is design.css's light value.
+
+   Placement: the real ones are position: fixed and placed by script 6px under the link at its left edge. Here they
+   sit in a positioned wrapper around the link, at the same offset.
+
+   Motion: the real tip fades in over 100ms (gpc-appear) and is hidden at once; the real warning appears at once,
+   settles from scale(0.97) over 180ms (gpc-settle) and is removed at once. The video keeps those entrances (the
+   warning's scale on its surface, so the words never ride a transform, and its words fade in over 90ms) and gives each
+   exit a short fade, so the close can be seen. The warning is later in the page than the tip, so it covers it. */
+
+.gpc-link-anchor {
+  position: relative;
+}
+
+.gpc-link-tip,
+.gpc-link-warning {
+  --gpc-control-edge: #858d80;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  color: var(--gpc-ink-primary);
+  font: 13px/1.45 var(--gpc-sans);
+  text-align: start;
+  white-space: normal;
+  text-decoration: none;
+  pointer-events: none;
+}
+
+/* The surface: the border, card and lift, drawn on its own layer */
+.gpc-link-tip::before,
+.gpc-link-warning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 1px solid var(--gpc-control-edge);
+  border-radius: inherit;
+  background: var(--gpc-card);
+  box-shadow:
+    var(--gpc-lift),
+    0 8px 24px #17191626;
+}
+
+.gpc-link-tip {
+  isolation: isolate;
+  width: max-content;
+  max-inline-size: 28rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    visibility 0s linear 180ms;
+}
+.gpc-link-tip[data-show] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--gpc-motion-fast) var(--gpc-ease-out);
+}
+
+.gpc-link-warning {
+  isolation: isolate;
+  inline-size: 26rem;
+  padding: 12px 16px;
+  border-radius: 12px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 140ms ease,
+    visibility 0s linear 140ms;
+}
+.gpc-link-warning::before {
+  /* From its top-left corner, the link's side, so the settling card covers the tip it replaces from the first frame */
+  transform-origin: top left;
+  transform: scale(0.97);
+  transition: transform 180ms ease;
+}
+/* Open, the surface is there at once (the real one never fades) and settles; only the words fade in, over the tip
+   that is fading out under the card */
+.gpc-link-warning[data-show] {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.gpc-link-warning[data-show] > * {
+  animation: gpc-link-words 90ms ease both;
+}
+.gpc-link-warning[data-show]::before {
+  transform: none;
+  transition: transform var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+
+.gpc-link-warning p {
+  margin: 0 0 8px;
+}
+.gpc-link-warning-title {
+  font-weight: 600;
+}
+.gpc-link-warning-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.gpc-link-warning-row {
+  display: contents;
+}
+.gpc-link-warning-facts dt {
+  color: var(--gpc-ink-quiet);
+}
+.gpc-link-warning-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.gpc-link-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.gpc-link-warning-source {
+  margin-inline-end: auto;
+  color: var(--gpc-ink-quiet);
+  font-size: 12px;
+}
+
+/* gmail.css: the banner, the click warning and the health notice share one button (32px, radius 10, a 1px edge,
+   13px medium); the kit's Button carries it so the cursor's press reads */
+.gpc-link-warning .gpc-button.ss-button {
+  --ss-button-pad: 12px;
+  font-family: var(--gpc-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--gpc-ink-primary);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--gpc-edge);
+}
+.gpc-link-warning .gpc-button.ss-button[data-hover] {
+  background: var(--gpc-inset);
+}
+.gpc-link-warning .gpc-link-cancel.ss-button {
+  background: var(--gpc-ink-primary);
+  color: var(--gpc-card);
+  box-shadow: inset 0 0 0 1px var(--gpc-ink-primary);
+}
+.gpc-link-warning .gpc-link-cancel.ss-button[data-hover] {
+  background: var(--gpc-ink-primary);
+  filter: brightness(1.15);
+}
+
+/* report.css: a host shows its registrable domain in primary ink, a size up, monospace and unbroken */
+.gpc-link-tip .gpc-host,
+.gpc-link-warning .gpc-host {
+  font-family: var(--gpc-sans);
+}
+.gpc-link-tip .gpc-host-domain,
+.gpc-link-warning .gpc-host-domain {
+  color: var(--gpc-ink-primary);
+  font-family: var(--gpc-mono);
+  font-size: 1.08em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+
+@keyframes gpc-link-words {
+  from {
+    opacity: 0;
+  }
+}

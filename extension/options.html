@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en" class="gpc-settings-page">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phishing Check settings</title>
+    <link rel="stylesheet" href="styles/design.css">
+    <link rel="stylesheet" href="styles/pages.css">
+    <link rel="stylesheet" href="styles/settings.css">
+    <link rel="stylesheet" href="styles/report.css">
+    <script src="dist/options.js" defer></script>
+  </head>
+  <body class="gpc-options">
+    <!-- First paint, before dist/options.js runs: the texts and `disabled`, `hidden` and `checked` attributes below
+         repeat the script's initial state (preferences and trusted list "loading", AI link "checking" with "Checking
+         connection…", one-click "unavailable", email by default on, notes table hidden). src/options.js and
+         src/options/feedback-notes.js replace them from presentPreferences, presentTrusted, presentAiLink,
+         presentAiForm, presentOneClick and presentNotes; change both together. -->
+    <a class="skip-link" href="#settings-main">Skip to settings</a>
+    <div class="settings-shell">
+      <header class="settings-header">
+        <div class="settings-brand">
+          <img src="icons/icon-128.png" width="40" height="40" alt="">
+          <span>Phishing Check</span>
+        </div>
+        <a id="open-help" class="text-button help-link" href="help.html" target="_blank" rel="noopener">Help</a>
+      </header>
+      <main id="settings-main" tabindex="-1">
+        <h1 class="page-heading">Phishing check settings</h1>
+        <div class="settings-grid">
+          <div class="settings-column">
+          <section class="settings-panel" aria-labelledby="local-title" tabindex="-1" id="local-settings">
+            <div class="settings-heading">
+              <div class="section-heading">
+                <h2 id="local-title">Local checks</h2>
+                <output id="status" class="saved-chip" role="status"></output>
+              </div>
+              <p class="hint">Set when Gmail messages are checked and how findings are rated. Changes save as you make them.</p>
+            </div>
+            <form id="preferences-form">
+              <fieldset id="preferences" disabled>
+                <fieldset class="setting-group">
+                  <legend>Scan mode</legend>
+                  <div class="mode-grid">
+                    <label class="mode-choice">
+                      <input type="radio" name="mode" value="manual" aria-labelledby="manual-label">
+                      <span id="manual-label">Manual</span>
+                      <small>Run a check when you choose.</small>
+                    </label>
+                    <label class="mode-choice">
+                      <input type="radio" name="mode" value="automatic" aria-labelledby="automatic-label">
+                      <span id="automatic-label">Automatic</span>
+                      <small>Check each message you open.</small>
+                    </label>
+                  </div>
+                  <p id="shortcut-hint" class="hint">The keyboard shortcut checks the focused expanded message or the message in view.</p>
+                </fieldset>
+                <div class="setting-group setting-callout">
+                  <label class="check-option"><input id="auto-headers" type="checkbox" aria-describedby="auto-headers-hint"> Check Gmail headers automatically</label>
+                  <p id="auto-headers-hint" class="hint">In Automatic scan mode, read authentication headers for each expanded email using your signed-in Gmail account.</p>
+                  <label class="check-option"><input id="auto-headers-targeted" name="autoHeadersTargeted" type="checkbox" aria-describedby="auto-headers-targeted-hint"> Only when the result could depend on them</label>
+                  <p id="auto-headers-targeted-hint" class="hint">Read headers only when the sender’s domain is a known brand, your own or a trusted domain, when the email asks for a password or code, a payment, gift cards or personal details, when a link shows the sender’s own domain as its text but goes to another site, or when the score is within 8 points of a warning level.</p>
+                </div>
+                <div class="setting-group">
+                  <label class="check-option"><input id="warn-links" name="warnLinks" type="checkbox" aria-describedby="warn-links-hint"> Warn before opening flagged links</label>
+                  <p id="warn-links-hint" class="hint">When a checked message has a link with a serious finding, such as link text that shows one site while the link goes to another, ask before opening it.</p>
+                  <label class="check-option"><input id="list-markers" name="listMarkers" type="checkbox" aria-describedby="list-markers-hint"> Mark suspicious senders in the message list</label>
+                  <p id="list-markers-hint" class="hint">Before you open anything, show a small warning sign beside a sender whose address looks like a known brand’s but isn’t, or who uses a brand name on a free email address. It looks at the sender only, nothing is stored or sent, and it follows this switch in both scan modes.</p>
+                </div>
+                <div class="setting-group">
+                  <label for="sensitivity">Sensitivity</label>
+                  <div class="select-control"><select id="sensitivity" name="sensitivity" aria-describedby="thresholds"></select></div>
+                  <p id="thresholds" class="hint"></p>
+                </div>
+              </fieldset>
+            </form>
+            <form id="trusted-form">
+              <fieldset id="trusted-fields" disabled>
+                <div class="setting-group">
+                  <label for="allowlist">Trusted senders and domains</label>
+                  <p id="trust-hint" class="hint">This list saves with the button. Enter one address or domain per line. A domain also covers its subdomains: example.com matches @example.com and @mail.example.com. An address matches only that address. Trust reduces weak signals. Your list is encrypted on this device.</p>
+                  <p id="trusted-notice" class="notice" role="status" hidden></p>
+                  <textarea id="allowlist" name="allowlist" rows="5" aria-describedby="trust-hint" spellcheck="false" placeholder="team@example.com"></textarea>
+                  <p id="trusted-status" class="field-status" role="status"></p>
+                </div>
+                <div class="actions">
+                  <button class="primary-button" type="submit">Save trusted senders</button>
+                  <span id="trusted-dirty" class="hint" hidden>Unsaved changes</span>
+                </div>
+              </fieldset>
+            </form>
+          </section>
+          <section id="sender-history" class="settings-panel" aria-labelledby="history-title" tabindex="-1">
+            <div class="settings-heading">
+              <h2 id="history-title">Sender history</h2>
+              <p class="hint">To spot a first message from a new sender domain, this device keeps up to 2,000 sender domains as salted hashes, not readable names. It stays in local storage, is never synced or sent, and only strengthens other warnings. It starts counting after two weeks of use.</p>
+            </div>
+            <div class="actions">
+              <button id="clear-history" class="secondary-button" type="button">Clear sender history</button>
+            </div>
+            <div id="history-confirmation" class="notes-confirmation" role="group" aria-labelledby="history-prompt" hidden>
+              <p id="history-prompt">Clear the sender history on this device? First messages from new domains are recognised again only after two more weeks of use.</p>
+              <div class="actions">
+                <button id="cancel-history" class="text-button" type="button">Cancel</button>
+                <button id="confirm-history" class="secondary-button" type="button">Confirm clear</button>
+              </div>
+            </div>
+            <div class="actions"><output id="history-status" role="status"></output></div>
+          </section>
+          </div>
+          <div class="settings-column">
+          <section class="settings-panel ai-settings" aria-labelledby="ai-title" tabindex="-1" id="ai-settings">
+            <div class="settings-heading">
+              <div class="section-heading">
+                <h2 id="ai-title">AI second opinion</h2>
+                <span id="ai-connection-state" class="connection-state" role="status">Checking connection…</span>
+              </div>
+              <p class="hint">Review the exact rule signals before each send, unless you turn on one-click sending below. Your local score stays independent.</p>
+            </div>
+            <form id="ai-form" autocomplete="off">
+              <fieldset id="ai-fields" disabled>
+                <div class="provider-grid">
+                  <div>
+                    <label for="ai-provider">AI provider</label>
+                    <div class="select-control"><select id="ai-provider" name="provider"></select></div>
+                  </div>
+                  <div>
+                    <div id="ai-model-picker-field">
+                      <label for="ai-model">AI model</label>
+                      <div class="select-control"><select id="ai-model" name="model" aria-describedby="ai-model-hint"></select></div>
+                    </div>
+                    <div id="ai-model-name-field" hidden>
+                      <label for="ai-model-name">Model name, as your server calls it</label>
+                      <input id="ai-model-name" name="model-name" type="text" spellcheck="false" autocomplete="off" maxlength="200">
+                    </div>
+                  </div>
+                </div>
+                <p id="ai-model-hint" class="hint"></p>
+                <div id="ai-address-field" class="address-field" hidden>
+                  <label for="ai-address">Server address</label>
+                  <div class="address-row">
+                    <input id="ai-address" name="address" type="text" inputmode="url" spellcheck="false" autocomplete="off" aria-describedby="ai-address-problem">
+                    <button id="ai-check-server" type="button" class="secondary-button">Find models</button>
+                  </div>
+                  <p id="ai-address-problem" class="field-status" data-kind="error"></p>
+                  <p id="ai-server-status" class="gpc-feedback" role="status"></p>
+                </div>
+                <div class="route-card" aria-live="polite">
+                  <strong id="ai-route"></strong>
+                  <p id="ai-privacy" class="hint"></p>
+                  <ul id="ai-warnings" class="hint ai-warnings" hidden></ul>
+                  <p id="ai-quality-note" class="hint" hidden></p>
+                </div>
+                <details id="ai-ollama-setup" class="ollama-setup" hidden>
+                  <summary>Allow this extension in Ollama</summary>
+                  <p class="hint">Ollama refuses browser extensions until you allow them. This allows only this extension, not every extension.</p>
+                  <label for="ai-ollama-platform">Your computer</label>
+                  <div class="select-control"><select id="ai-ollama-platform"><option value="mac">Mac</option><option value="windows">Windows</option><option value="linux">Linux</option></select></div>
+                  <pre id="ai-ollama-command" tabindex="0"></pre>
+                  <div class="actions">
+                    <button id="ai-copy-command" type="button" class="secondary-button">Copy</button>
+                    <span id="ai-copy-status" role="status" class="hint"></span>
+                  </div>
+                  <p class="hint">Copy takes the line that holds this extension’s address. Run the other lines as written.</p>
+                </details>
+                <div class="credential-heading">
+                  <label for="ai-token" id="ai-token-label">API credential</label>
+                  <span id="ai-credential-state" class="connection-state" hidden></span>
+                </div>
+                <input id="ai-token" name="token" type="password" spellcheck="false" autocomplete="off" aria-describedby="ai-credential-state ai-token-hint ai-key-problem" maxlength="256">
+                <p id="ai-token-hint" class="hint"><span id="ai-token-hint-text">Credentials are encrypted in Chrome. When you save a credential and when you open this page, the extension asks the provider whether it still accepts it, at no cost.</span> <a id="ai-key-link" target="_blank" rel="noreferrer">Get a credential</a></p>
+                <p id="ai-key-problem" class="field-status" data-kind="error"></p>
+                <div class="setting-callout">
+                  <label class="check-option"><input id="ai-remember" type="checkbox" aria-describedby="ai-remember-hint"> Remember on this device</label>
+                  <p id="ai-remember-hint" class="hint">Keep the encrypted credential in this Chrome profile across restarts. Leave this off to clear it when Chrome closes.</p>
+                </div>
+                <div class="actions">
+                  <button type="submit" class="primary-button">Connect</button>
+                  <button id="ai-disconnect" type="button" class="secondary-button" hidden>Disconnect and forget</button>
+                </div>
+                <div id="disconnect-confirmation" class="notes-confirmation" role="group" aria-labelledby="disconnect-prompt" hidden>
+                  <p id="disconnect-prompt">Disconnect and forget the saved credential? You will need to enter it again to use AI reviews.</p>
+                  <div class="actions">
+                    <button id="cancel-disconnect" class="text-button" type="button">Cancel</button>
+                    <button id="confirm-disconnect" class="secondary-button" type="button">Confirm disconnect</button>
+                  </div>
+                </div>
+              </fieldset>
+              <div id="ai-active-provider" class="hint" hidden></div>
+              <p id="ai-settings-status" class="gpc-feedback" role="status"></p>
+            </form>
+            <div class="ai-preview-setting">
+              <label class="check-option"><input id="ai-email-default" type="checkbox" checked aria-describedby="ai-email-default-hint"> Include the email in AI reviews by default</label>
+              <p id="ai-email-default-hint" class="hint">Preselects the subject, sender and visible body for AI review. You can turn it off for each email before sending. Turn this off to make the summary-only review, which sends no email text, the default.</p>
+              <p id="ai-email-default-note" class="hint" hidden>One-click reviews always include the email.</p>
+              <label class="check-option"><input id="ai-one-click" type="checkbox" disabled aria-describedby="ai-one-click-hint ai-one-click-reason"> Send to the AI in one click</label>
+              <p id="ai-one-click-hint" class="hint">With this on, Review with AI sends the check summary and the visible email (subject, sender and body text, with labelled passwords and codes replaced) to the provider shown above as soon as you click, without showing it first. The provider may bill each review.</p>
+              <p id="ai-one-click-reason" class="hint">Connect an AI provider above to turn this on.</p>
+              <div id="one-click-confirmation" class="notes-confirmation" role="group" aria-labelledby="one-click-prompt" hidden>
+                <p id="one-click-prompt"></p>
+                <dl id="one-click-rows" class="ai-consent"></dl>
+                <div id="one-click-warnings"></div>
+                <p id="one-click-scope" class="hint"></p>
+                <div class="actions">
+                  <button id="cancel-one-click" class="text-button" type="button">Cancel</button>
+                  <button id="confirm-one-click" class="secondary-button" type="button">Turn on one-click sending</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-panel" aria-labelledby="practice-title" tabindex="-1" id="practice-settings">
+            <div class="settings-heading">
+              <h2 id="practice-title">Practice checks</h2>
+              <p class="hint">These samples stay on this page. They are not taken from your mailbox. The current sensitivity applies.</p>
+            </div>
+            <button id="run-practice" class="secondary-button" type="button">Run sample checks</button>
+            <p id="practice-status" class="hint" role="status"></p>
+            <div id="practice-results"></div>
+          </section>
+
+          <section id="feedback-notes" class="settings-panel" aria-labelledby="notes-title" tabindex="-1">
+            <div class="settings-heading">
+              <h2 id="notes-title">Feedback notes</h2>
+              <p class="hint">The Missed phishing and False alarm buttons in the popup and in the Gmail banner save up to 40 recent notes on this device. Each note contains the verdict, risk band, rule codes, score and score parts, and date.</p>
+            </div>
+            <p id="notes-count" role="status" tabindex="-1"></p>
+            <button id="retry-notes" class="secondary-button" type="button" hidden>Retry loading notes</button>
+            <table id="notes-table" class="notes-table" hidden>
+              <thead><tr><th scope="col">Date</th><th scope="col">Verdict</th><th scope="col">Band</th><th scope="col">Rules</th></tr></thead>
+              <tbody id="notes-rows"></tbody>
+            </table>
+            <div class="actions">
+              <button id="export-notes" class="secondary-button" type="button">Export notes</button>
+              <button id="clear-notes" class="secondary-button" type="button">Clear notes</button>
+            </div>
+            <div id="clear-confirmation" class="notes-confirmation" role="group" aria-labelledby="clear-prompt" hidden>
+              <p id="clear-prompt"></p>
+              <div class="actions">
+                <button id="cancel-clear" class="text-button" type="button">Cancel</button>
+                <button id="confirm-clear" class="secondary-button" type="button">Confirm clear</button>
+              </div>
+            </div>
+          </section>
+
+          </div>
+        </div>
+        <!-- The same questions, in the same order, are in the README (tests/faq.test.js compares them). Answers name
+             the Settings sections in bold and never link to them. -->
+        <section id="faq" class="settings-panel faq-panel" aria-labelledby="faq-title" tabindex="-1">
+          <div class="settings-heading">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            <p class="hint">Short answers. Select a question to open it. <a href="help.html" target="_blank" rel="noopener">The Help page</a> explains each part in full.</p>
+          </div>
+
+          <h3 class="faq-group">How it works</h3>
+          <details class="faq-item">
+            <summary>What happens when I open an email?</summary>
+            <div class="faq-answer">
+              <ol>
+                <li>The extension reads the open message in Chrome: the sender’s name and address, where the links really go, the wording, and the names of attached files.</li>
+                <li>Local rules add points to a score out of 100. A banner above the message shows the result: <strong>Low risk in available checks</strong>, <strong>Suspicious</strong> or <strong>Likely phishing</strong>.</li>
+                <li>The extension asks Gmail for the message’s authentication results (SPF, DKIM and DMARC) and adds them to the result.</li>
+                <li><strong>Details</strong> in the banner explains why, and what to do.</li>
+                <li>If you set it up, <strong>Review with AI</strong> asks an AI model for a second opinion.</li>
+              </ol>
+              <p>Steps 1 to 4 run on their own in Automatic scan mode. In Manual scan mode, a check runs only when you start it. Step 3 follows <strong>Check Gmail headers automatically</strong> in <strong>Local checks</strong>.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Does “Low risk” mean the email is safe?</summary>
+            <div class="faq-answer">
+              <p>No. <strong>Low risk in available checks</strong> means the score stayed below the first warning level on what the extension could read.</p>
+              <p>The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 45% and High flagged 54%. Still take care with any request for a password, a payment or personal details.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What does the extension not check?</summary>
+            <div class="faq-answer">
+              <ul>
+                <li><strong>Attachment contents:</strong> it reads only the file name.</li>
+                <li><strong>Pages behind links:</strong> it reads the link’s address and never visits it.</li>
+                <li><strong>Text inside images.</strong></li>
+                <li><strong>Mail it was not shown:</strong> messages you have not opened, and collapsed messages in a conversation.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need an account, and does it cost anything?</summary>
+            <div class="faq-answer">
+              <p>Local checks need no account and no key, and they cost nothing.</p>
+              <p>The AI second opinion is optional. It needs your own key from OpenRouter, OpenAI or Anthropic, and that provider bills your account for each review. Or it can use a model on this computer or your own server, which needs no key unless your server asks for one. The extension has no server and no account of its own.</p>
+            </div>
+          </details>
+
+          <h3 class="faq-group">Warnings</h3>
+          <details class="faq-item">
+            <summary>The email is genuine but got a warning. What does “Mark as false alarm” do?</summary>
+            <div class="faq-answer">
+              <p>It saves a short note on this device, so you have a record of which rules were wrong.</p>
+              <ul>
+                <li><strong>Where to find it:</strong> open <strong>Details</strong> on the warning and select <strong>Not phishing? Mark as false alarm</strong> at the end. In the popup, it is <strong>False alarm</strong> under <strong>More actions</strong>.</li>
+                <li><strong>What the note holds:</strong> the verdict, the result label, the rule codes, the score and the date. It holds no sender, link or email text.</li>
+                <li><strong>What it does not do:</strong> it does not change this email’s result or how later emails are checked. Nothing is sent to anyone.</li>
+                <li><strong>How to undo it:</strong> select <strong>Undo</strong> right after saving, or clear the notes in <strong>Feedback notes</strong>.</li>
+              </ul>
+              <p><strong>Export notes</strong> in <strong>Feedback notes</strong> saves them as a file. You can share that file with the people who maintain the rules.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>How do I stop warnings for a sender I know?</summary>
+            <div class="faq-answer">
+              <p>Trust the sender. In the popup, select <strong>More actions</strong>, then <strong>Trust this sender</strong>. Or add the address or domain to <strong>Trusted senders and domains</strong> in <strong>Local checks</strong>.</p>
+              <p>Trust takes up to 10 points off weak signs. Strong signs keep their warning, even for a trusted sender. Examples are a link that shows one site and goes to another, and a request for a password.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>A phishing email got no warning. What should I do?</summary>
+            <div class="faq-answer">
+              <ol>
+                <li>Leave its links, attachments and phone numbers alone.</li>
+                <li>In Gmail, choose <strong>Report phishing</strong> from the message menu.</li>
+                <li>Open <strong>Details</strong> and select <strong>Missed something? Report a miss</strong>. This saves a note on this device, like a false alarm note.</li>
+              </ol>
+              <p>To get more warnings, set <strong>Sensitivity</strong> to High in <strong>Local checks</strong>. High warns on weaker signs and gives more false alarms.</p>
+            </div>
+          </details>
+
+          <h3 class="faq-group">Privacy and AI</h3>
+          <details class="faq-item">
+            <summary>Is my email data safe? Does it leave my browser?</summary>
+            <div class="faq-answer">
+              <p>Local checks run in Chrome. The extension has no server, collects no usage statistics, and reads email text in memory without storing it.</p>
+              <p>The extension makes three kinds of request:</p>
+              <ul>
+                <li><strong>Header check:</strong> it asks Gmail for the open message’s headers. The request goes only to mail.google.com, in your own signed-in Gmail session.</li>
+                <li><strong>AI review:</strong> only after you set it up and ask for a review. It goes to the provider or server you chose.</li>
+                <li><strong>Key check:</strong> when you open Settings with a saved AI connection, the extension asks the provider whether the key still works. This request carries only the key, never email data. For a Local model or Own server, it asks the server for its list of models instead, with or without a key.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What is shared with the AI?</summary>
+            <div class="faq-answer">
+              <p>Nothing, until you connect a provider, select <strong>Review with AI</strong> and confirm. A preview first shows exactly what will be sent and to whom.</p>
+              <ul>
+                <li><strong>The check summary, always:</strong> rule codes and counts, the sender’s domain, the authentication results, the domains that links show and lead to, attachment file types, and the kinds of request found, such as a password request.</li>
+                <li><strong>The email, unless you untick it:</strong> the visible subject, the sender’s name and address, and up to 20,000 characters of visible body text. Passwords and codes that follow a label are replaced with [redacted]. This is pattern-based and can miss some.</li>
+                <li><strong>Never sent:</strong> attachment contents, raw headers, and other messages in your mailbox. Text quoted inside the email is part of its body.</li>
+              </ul>
+              <p>To send no email text, turn off <strong>Include the email in AI reviews by default</strong> in <strong>AI second opinion</strong>. With <strong>Send to the AI in one click</strong> on, there is no preview: one click sends the summary and the email, and <strong>What was sent</strong> shows them afterwards.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Are the links in my email shared? Does the extension open them?</summary>
+            <div class="faq-answer">
+              <p>The extension never opens a link. It reads each link’s address in the page.</p>
+              <ul>
+                <li><strong>Local checks:</strong> link addresses stay in Chrome.</li>
+                <li><strong>AI review, check summary:</strong> for up to ten links, only the domain the link text shows and the domain it leads to, such as example.com. A full address, path or query is never sent.</li>
+                <li><strong>AI review, with the email included:</strong> the body text is sent as you see it. An address written out in the text is part of it. The hidden address behind a link is not.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Does the AI provider keep my email?</summary>
+            <div class="faq-answer">
+              <p>That depends on the route you chose. The extension itself stores nothing about a review.</p>
+              <ul>
+                <li><strong>OpenRouter:</strong> requests go only to model hosts that keep no data: Azure for GPT models, and Amazon Bedrock or Google Vertex for Claude models.</li>
+                <li><strong>OpenAI direct:</strong> the extension turns off optional response storage. OpenAI’s API retention terms apply.</li>
+                <li><strong>Anthropic direct:</strong> Anthropic’s API retention terms apply.</li>
+                <li><strong>Local model:</strong> the review goes only to an app on this computer. What that app does next is up to it. A model name ending in :cloud or -cloud runs on ollama.com, so the email leaves this computer.</li>
+                <li><strong>Own server:</strong> the review goes to the address you typed, over https or, on a private network, plain http. Your server’s own retention rules apply.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What is stored on my device, and how do I delete it?</summary>
+            <div class="faq-answer">
+              <ul>
+                <li><strong>Your settings:</strong> synced with your Chrome profile.</li>
+                <li><strong>Trusted senders:</strong> encrypted on this device. Edit the list in <strong>Local checks</strong>.</li>
+                <li><strong>Sender history:</strong> scrambled (hashed) sender domains, not readable names. Delete it with <strong>Clear sender history</strong>.</li>
+                <li><strong>Feedback notes:</strong> up to 40 notes with no sender, link or text. Delete them with <strong>Clear notes</strong>.</li>
+                <li><strong>Your AI key:</strong> encrypted, and kept only until Chrome closes unless you choose to remember it. For a Local model or Own server, the server address is kept with it. Delete both with <strong>Disconnect and forget</strong>.</li>
+              </ul>
+              <p>Email text and AI answers are never stored. <a href="help.html#help-storage" target="_blank" rel="noopener">What is stored, in Help</a> has more.</p>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

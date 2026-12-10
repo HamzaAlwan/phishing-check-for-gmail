@@ -1,0 +1,708 @@
+/* The banner host carries the risk tokens too, so its own border and wash can follow the verdict. */
+.gpc-report,
+.gpc-auth,
+.gpc-feedback,
+.gpc-header-mark,
+.gpc-ai-verdict,
+.gpc-banner,
+.gpc-rollup {
+  --gpc-ink: var(--gpc-ink-primary, #171916);
+  --gpc-muted: var(--gpc-ink-quiet, #5f665c);
+  --gpc-line: var(--gpc-edge, #d3d7cf);
+  --gpc-good: #13634e;
+  --gpc-good-wash: #dff3e9;
+  --gpc-warn: #794409;
+  --gpc-warn-wash: #ffedd2;
+  --gpc-bad: #a02d3f;
+  --gpc-bad-wash: #fbe4e8;
+  --gpc-risk: #455d7b;
+  --gpc-risk-wash: #e5edf7;
+}
+.gpc-report,
+.gpc-auth,
+.gpc-feedback,
+.gpc-header-mark,
+.gpc-ai-verdict {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gpc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.gpc-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--gpc-risk-wash);
+  color: var(--gpc-risk);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.gpc-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Suspicious and Likely phishing: a larger pill with a shape icon instead of the dot (triangle, octagon). */
+.gpc-label.gpc-label-warning {
+  padding: 3px 10px 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.gpc-label.gpc-label-warning::before {
+  content: none;
+}
+.gpc-icon.gpc-label-icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.25;
+}
+
+.gpc-link-coverage {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--gpc-warn-wash);
+  color: var(--gpc-warn);
+  font-size: 12px;
+  font-weight: 500;
+}
+.gpc-from {
+  margin: 6px 0 0;
+  color: var(--gpc-ink);
+  font-size: 13px;
+}
+.gpc-address {
+  overflow-wrap: anywhere;
+  font-family: var(--gpc-mono);
+  font-size: 12px;
+}
+.gpc-group {
+  display: block;
+  margin: 12px 0 0;
+  color: var(--gpc-ink);
+  font-size: 13px;
+}
+.gpc-guidance {
+  margin-block: 0 12px;
+  color: var(--gpc-ink);
+}
+.gpc-actions {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+}
+.gpc-actions li + li {
+  margin-top: 4px;
+}
+.gpc-link-comparison {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.gpc-link-comparison bdi {
+  color: var(--gpc-ink);
+  font-weight: 500;
+}
+/* A host shows its registrable domain, the real site, in primary ink a size up and unbroken; what comes before it is
+   quiet regular text that may wrap. Used in the click warning, the link tooltip and the link comparison row. */
+.gpc-host {
+  font-family: var(--gpc-sans);
+}
+.gpc-host .gpc-host-prefix {
+  color: var(--gpc-ink-quiet);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.gpc-host .gpc-host-domain {
+  color: var(--gpc-ink-primary);
+  font-family: var(--gpc-mono);
+  font-size: 1.08em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gpc-host .gpc-host-domain[data-long="true"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gpc-scale {
+  margin: 8px 0 4px;
+}
+.gpc-scale-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gpc-line);
+}
+.gpc-scale-fill {
+  display: block;
+  width: calc(var(--gpc-score) * 1%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gpc-risk);
+}
+.gpc-scale-mark {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 12px;
+  background: var(--gpc-ink);
+}
+.gpc-scale-suspicious {
+  left: calc(var(--gpc-cut-suspicious) * 1%);
+}
+.gpc-scale-likely {
+  left: calc(var(--gpc-cut-likely) * 1%);
+}
+.gpc-score {
+  margin: 0 0 4px;
+  color: var(--gpc-ink);
+  font-family: var(--gpc-mono);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.gpc-note,
+.gpc-trust {
+  margin: 6px 0 0;
+  color: var(--gpc-muted);
+  font-size: 12px;
+}
+
+.gpc-findings {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+  color: var(--gpc-ink);
+  list-style: disc;
+}
+
+.gpc-findings li + li {
+  margin-top: 6px;
+}
+.gpc-finding-line {
+  display: block;
+}
+/* A finding's points close its first line: small, quiet and tabular, never louder than the finding itself. */
+.gpc-points {
+  color: var(--gpc-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gpc-why {
+  display: block;
+  margin-top: 1px;
+  color: var(--gpc-muted);
+  font-size: 12px;
+}
+.gpc-reassure {
+  grid-column: 2;
+  margin: 6px 0 0;
+  color: var(--gpc-muted);
+  font-size: 12px;
+}
+.gpc-why-line {
+  margin: 8px 0 10px;
+  color: var(--gpc-ink);
+}
+.gpc-why-line > strong {
+  margin-inline-end: 4px;
+}
+.gpc-weak {
+  margin: 8px 0 0;
+  color: var(--gpc-ink);
+  font-size: 13px;
+}
+.gpc-arithmetic {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gpc-line);
+}
+.gpc-arithmetic > :first-child {
+  margin-top: 0;
+}
+.gpc-summary-note {
+  color: var(--gpc-muted);
+  font-size: 12px;
+}
+.gpc-findings li::marker {
+  color: var(--gpc-risk);
+}
+
+.gpc-auth {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--gpc-line);
+  color: var(--gpc-ink);
+  font-size: 12px;
+}
+
+.gpc-auth-source {
+  color: var(--gpc-muted);
+}
+/* Inside the Authentication findings section the results follow the findings, with no rule or title of their own. */
+.gpc-group-block > .gpc-auth {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+.gpc-auth > .gpc-note {
+  width: 100%;
+  margin-top: 2px;
+}
+.gpc-auth-inline {
+  padding-top: 8px;
+  margin-top: 12px;
+}
+.gpc-auth-inline .gpc-auth-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+}
+.gpc-auth-inline .gpc-auth-methods > div {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.gpc-auth-inline .gpc-auth-methods dd {
+  margin: 0;
+}
+
+.gpc-auth-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 4px;
+  width: 100%;
+  flex-basis: 100%;
+  max-width: 30rem;
+  margin: 4px 0 0;
+}
+
+.gpc-auth-methods > div {
+  padding: 4px 8px;
+  border: 1px solid var(--gpc-line);
+  border-radius: 7px;
+  background: var(--gpc-card);
+}
+
+.gpc-auth-methods dt {
+  font-weight: 500;
+}
+.gpc-auth-methods dd {
+  margin: 1px 0 0;
+  color: var(--gpc-muted);
+}
+.gpc-auth-methods dd[data-status="pass"] {
+  color: var(--gpc-good);
+}
+.gpc-auth-methods dd[data-status="fail"] {
+  color: var(--gpc-bad);
+}
+.gpc-auth-reported {
+  display: block;
+  color: var(--gpc-muted);
+  font-size: 12px;
+}
+/* Each method name explains itself on hover and on keyboard focus. The tip is anchored to the whole row's left edge,
+   under the row, so it can never run off the side of a narrow popup. */
+.gpc-auth-term {
+  min-block-size: 24px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: help;
+  text-decoration: underline dotted color-mix(in oklab, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.gpc-auth-term:focus-visible {
+  outline: 2px solid var(--gpc-ink);
+  outline-offset: 2px;
+}
+.gpc-auth-tip {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  gap: 4px;
+  inline-size: max-content;
+  max-inline-size: min(24rem, 100%);
+  padding: 8px 12px;
+  border: 1px solid var(--gpc-line);
+  border-radius: 8px;
+  background: var(--gpc-card);
+  box-shadow:
+    var(--gpc-lift),
+    0 8px 24px light-dark(#17191626, #0008);
+  color: var(--gpc-ink);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--gpc-motion-fast) var(--gpc-ease-out),
+    visibility 0s linear var(--gpc-motion-fast);
+}
+.gpc-auth-methods > div:is(:hover, :focus-within):not([data-tip-dismissed]) > .gpc-auth-tip {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+/* An invisible bridge over the gap between the row and the tip, so a slow pointer can move onto the tip. */
+.gpc-auth-tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 8px;
+}
+
+.gpc-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--gpc-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.gpc-header-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--gpc-good, #13634e);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+}
+.gpc-header-mark[hidden] {
+  display: none;
+}
+.gpc-header-mark[data-kind="loading"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--gpc-line);
+  border-top-color: var(--gpc-good);
+  border-radius: 50%;
+  animation: gpc-spin 0.75s linear infinite;
+}
+.gpc-feedback:empty {
+  display: none;
+}
+.gpc-feedback[data-kind="success"] {
+  color: var(--gpc-good);
+}
+.gpc-feedback[data-kind="error"] {
+  color: var(--gpc-warn);
+  font-weight: 500;
+}
+@keyframes gpc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpc-header-mark[data-kind="loading"]::before {
+    animation: none;
+  }
+}
+.gpc-feedback:not(:empty) {
+  animation: gpc-appear var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+
+[data-gpc-theme="dark"] :is(.gpc-report, .gpc-auth, .gpc-feedback, .gpc-header-mark, .gpc-ai-verdict),
+:is(.gpc-banner, .gpc-rollup)[data-gpc-theme="dark"] {
+  --gpc-good: #9ae7cb;
+  --gpc-good-wash: #164438;
+  --gpc-warn: #ffcf89;
+  --gpc-warn-wash: #49351d;
+  --gpc-bad: #ffafb9;
+  --gpc-bad-wash: #4c2633;
+  --gpc-risk: #b5c9e5;
+  --gpc-risk-wash: #293b52;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(.gpc-report, .gpc-auth, .gpc-feedback, .gpc-header-mark, .gpc-ai-verdict):not([data-gpc-theme="light"] *),
+  :is(.gpc-banner, .gpc-rollup):not([data-gpc-theme="light"]) {
+    --gpc-good: #9ae7cb;
+    --gpc-good-wash: #164438;
+    --gpc-warn: #ffcf89;
+    --gpc-warn-wash: #49351d;
+    --gpc-bad: #ffafb9;
+    --gpc-bad-wash: #4c2633;
+    --gpc-risk: #b5c9e5;
+    --gpc-risk-wash: #293b52;
+  }
+}
+
+/* Kept after the dark blocks, which have the same specificity, so each risk keeps its color. */
+.gpc-report[data-risk="safe"],
+.gpc-banner[data-risk="safe"] {
+  --gpc-risk: var(--gpc-good);
+  --gpc-risk-wash: var(--gpc-good-wash);
+}
+
+.gpc-report[data-risk="suspicious"],
+.gpc-banner[data-risk="suspicious"] {
+  --gpc-risk: var(--gpc-warn);
+  --gpc-risk-wash: var(--gpc-warn-wash);
+}
+
+.gpc-report[data-risk="likely-phishing"],
+.gpc-banner[data-risk="likely-phishing"] {
+  --gpc-risk: var(--gpc-bad);
+  --gpc-risk-wash: var(--gpc-bad-wash);
+}
+
+/* AI verdict card: same risk colors as the local report. */
+/* The AI's low risk keeps the neutral default colours: an opinion, not an all-clear. */
+.gpc-ai-verdict[data-verdict="suspicious"] {
+  --gpc-risk: var(--gpc-warn);
+  --gpc-risk-wash: var(--gpc-warn-wash);
+}
+.gpc-ai-verdict[data-verdict="likely-phishing"] {
+  --gpc-risk: var(--gpc-bad);
+  --gpc-risk-wash: var(--gpc-bad-wash);
+}
+.gpc-ai-verdict[data-conflict="true"] {
+  --gpc-risk: var(--gpc-warn);
+  --gpc-risk-wash: var(--gpc-warn-wash);
+}
+.gpc-ai-verdict {
+  margin: 10px 0 4px;
+  padding: 12px 16px 12px;
+  border: 1px solid color-mix(in srgb, var(--gpc-risk) 32%, transparent);
+  border-radius: 10px;
+  background: var(--gpc-risk-wash);
+  color: var(--gpc-ink);
+}
+.gpc-icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.15em;
+}
+.gpc-ai-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+/* The optional AI verdict reads at the local label's size, never above it. */
+.gpc-icon.gpc-ai-verdict-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--gpc-risk);
+}
+.gpc-ai-verdict-label {
+  margin-inline-end: auto;
+  color: var(--gpc-risk);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+/* An evidence tag is the agreement chip without its good or warning colour. */
+.gpc-ai-agreement,
+.gpc-ai-evidence [role="listitem"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gpc-line);
+  background: var(--gpc-card);
+  font-size: 12px;
+  font-weight: 500;
+}
+.gpc-ai-agreement[data-agrees="true"] {
+  color: var(--gpc-good);
+}
+.gpc-ai-agreement[data-agrees="false"] {
+  color: var(--gpc-warn);
+}
+/* Text lines up with the verdict label: 24px icon + 10px gap. */
+.gpc-ai-reason {
+  max-width: 70ch;
+  margin: 8px 0 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.gpc-ai-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+.gpc-ai-evidence-lead {
+  margin-inline-end: 2px;
+  font-size: 12px;
+}
+.gpc-ai-conflict {
+  color: var(--gpc-warn);
+  font-size: 14px;
+}
+.gpc-ai-verdict-note {
+  margin: 4px 0 8px;
+  color: var(--gpc-warn);
+  font-weight: 500;
+}
+.gpc-ai-caveat {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+/* Quiet text inside the card takes its ink from the card's own colour, never a neutral grey on a tinted fill. */
+.gpc-ai-verdict :is(.gpc-review-scope, .gpc-ai-caveat, .gpc-ai-evidence-lead) {
+  color: color-mix(in oklab, var(--gpc-risk) 55%, var(--gpc-ink));
+}
+.gpc-review-scope {
+  margin-top: 8px;
+}
+.gpc-email-preview,
+.gpc-email-body {
+  min-width: 0;
+}
+.gpc-email-identity {
+  overflow-wrap: anywhere;
+  margin-block: 4px;
+}
+.gpc-email-identity p {
+  margin: 0 0 2px;
+}
+.gpc-email-body {
+  max-height: min(11rem, 33vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin: 4px 0 8px;
+  padding: 8px;
+  border: 1px solid var(--gpc-control-edge, currentColor);
+  border-radius: 8px;
+  background: var(--gpc-inset);
+  scrollbar-color: var(--gpc-control-edge, currentColor) transparent;
+}
+.gpc-email-body:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.gpc-ai-verdict[data-animate="true"] {
+  animation: gpc-verdict-in var(--gpc-motion-standard) var(--gpc-ease-out) both;
+}
+@keyframes gpc-verdict-in {
+  from {
+    opacity: 0.55;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Shared motion. Animations start only when an element appears or its state attribute changes, so a
+   repaint that keeps the state never replays them. Warnings move but never fade, so they are readable at once. */
+.gpc-chevron {
+  transition: transform var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+[aria-expanded="true"] > .gpc-chevron,
+details[open] > summary > .gpc-chevron {
+  transform: rotate(180deg);
+}
+summary:has(> .gpc-chevron) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  list-style: none;
+}
+summary:has(> .gpc-chevron)::-webkit-details-marker {
+  display: none;
+}
+:is(.gpc-banner, .gpc-page, .gpc-settings-page) details[open] > :not(summary) {
+  animation: gpc-reveal var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-label.gpc-changed {
+  animation: gpc-settle var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.gpc-header-mark:not([hidden]) {
+  animation: gpc-pop var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+@keyframes gpc-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes gpc-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gpc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes gpc-settle {
+  from {
+    transform: scale(0.97);
+  }
+}
+
+@media (forced-colors: active) {
+  /* The round dot keeps showing in forced colours; the warning shapes are strokes in the text colour already. */
+  .gpc-label::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .gpc-scale-track,
+  .gpc-scale-fill,
+  .gpc-scale-mark {
+    forced-color-adjust: none;
+  }
+  .gpc-scale-track {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+  .gpc-scale-fill {
+    background: Highlight;
+  }
+  .gpc-scale-mark {
+    background: CanvasText;
+  }
+}

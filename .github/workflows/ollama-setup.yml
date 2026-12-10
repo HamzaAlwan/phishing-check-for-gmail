@@ -1,0 +1,159 @@
+# Runs the Ollama setup steps that Settings and Help show, on real Linux and Windows machines, and checks that Ollama
+# then accepts this extension's origin and still refuses another one. Manual only: it installs Ollama each time.
+name: Ollama setup steps
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which machines to run on
+        type: choice
+        options: [both, linux, windows]
+        default: both
+
+env:
+  ORIGIN: chrome-extension://abcdefghijklmnopabcdefghijklmnop
+  OTHER_ORIGIN: chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba
+  MODELS_URL: http://127.0.0.1:11434/v1/models
+
+jobs:
+  linux:
+    if: inputs.platform != 'windows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Ollama with its official script (it sets up the ollama systemd service)
+        # The runner reports systemd as "degraded", which the script reads as not running, so it creates the service
+        # without starting it. Starting it here gives the state a user's machine is in after the install.
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now ollama
+          systemctl status ollama --no-pager
+      - name: Write the Settings steps to files
+        run: |
+          node --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            import { ollamaSetupSteps } from "./src/session/settings.js";
+            const [edit, lines, restart] = ollamaSetupSteps(process.env.ORIGIN).linux;
+            writeFileSync("/tmp/step-edit.sh", edit + "\n");
+            writeFileSync("/tmp/step-lines.txt", lines + "\n");
+            writeFileSync("/tmp/step-restart.sh", restart + "\n");
+            writeFileSync("/tmp/old-lines.txt", lines.split("\n").filter((line) => line !== "[Service]").join("\n") + "\n");
+          '
+          cat /tmp/step-edit.sh /tmp/step-lines.txt /tmp/step-restart.sh
+      - name: Define the checks
+        run: |
+          cat > /tmp/checks.sh <<'EOF'
+          wait_for_ollama() {
+            for _ in $(seq 1 60); do curl -sf http://127.0.0.1:11434/api/version > /dev/null && return 0; sleep 1; done
+            echo "Ollama did not answer"; return 1
+          }
+          expect_status() {
+            status=$(curl -s -o /dev/null -w '%{http_code}' -H "Origin: $1" "$MODELS_URL")
+            echo "Origin $1 -> HTTP $status (expected $2)"; test "$status" = "$2"
+          }
+          # Plays the user: types the lines into the editor that the Settings command opens, in the space systemd marks
+          # for them. sudo drops SYSTEMD_EDITOR from the environment, so the command runs with sudo env instead, and
+          # systemctl edit refuses to run without a terminal, which script provides as a user's shell would.
+          edit_with() {
+            # systemd may pass a line hint such as +4 before the file, so the file is the last argument.
+            printf '#!/bin/sh\nfor file; do :; done\nsed -i "/^### Anything between here/r %s" "$file"\n' "$1" > /tmp/editor.sh
+            chmod +x /tmp/editor.sh
+            script -qec "sudo env SYSTEMD_EDITOR=/tmp/editor.sh $(sed 's/^sudo //' /tmp/step-edit.sh)" /dev/null
+            systemctl cat ollama.service
+            systemctl cat ollama.service | grep -q OLLAMA_ORIGINS || { echo "the lines did not reach the drop-in"; return 1; }
+          }
+          EOF
+      - name: Before the steps, Ollama refuses the extension
+        run: |
+          . /tmp/checks.sh
+          wait_for_ollama
+          expect_status "$ORIGIN" 403
+      - name: The old step, without [Service], leaves Ollama refusing the extension
+        run: |
+          . /tmp/checks.sh
+          edit_with /tmp/old-lines.txt
+          sh /tmp/step-restart.sh
+          wait_for_ollama
+          expect_status "$ORIGIN" 403
+          sudo systemctl revert ollama.service
+      - name: The Settings steps make Ollama accept this extension and only this one
+        run: |
+          . /tmp/checks.sh
+          edit_with /tmp/step-lines.txt
+          sh /tmp/step-restart.sh
+          wait_for_ollama
+          expect_status "$ORIGIN" 200
+          expect_status "$OTHER_ORIGIN" 403
+
+  windows:
+    if: inputs.platform != 'linux'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Ollama with its official installer
+        run: |
+          Invoke-WebRequest https://ollama.com/download/OllamaSetup.exe -OutFile "$env:RUNNER_TEMP\OllamaSetup.exe"
+          # Start-Process -Wait also waits for the tray app the installer starts, which never exits; wait for the
+          # installer alone.
+          $installer = Start-Process "$env:RUNNER_TEMP\OllamaSetup.exe" -ArgumentList '/VERYSILENT', '/NORESTART', '/SUPPRESSMSGBOXES' -PassThru
+          $installer.WaitForExit()
+          Write-Output "Installer exit code: $($installer.ExitCode)"
+          Get-ChildItem "$env:LOCALAPPDATA\Programs\Ollama" | Select-Object -First 10 Name
+      - name: Write the Settings step to a file
+        run: |
+          node --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            import { ollamaSetupSteps } from "./src/session/settings.js";
+            writeFileSync(process.env.RUNNER_TEMP + "/step-setx.cmd", ollamaSetupSteps(process.env.ORIGIN).windows.split("\n")[0] + "\r\n");
+          '
+          Get-Content "$env:RUNNER_TEMP\step-setx.cmd"
+      - name: Define the checks
+        run: |
+          @'
+          function Stop-Ollama {
+            Get-Process -Name 'ollama app', 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+          # A program started from the Start menu gets the account's saved variables, which setx writes; this step's own
+          # shell does not see them, so the start reads them back the same way.
+          function Start-OllamaLikeStartMenu {
+            $env:OLLAMA_ORIGINS = [Environment]::GetEnvironmentVariable('OLLAMA_ORIGINS', 'User')
+            Start-Process "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" -ArgumentList 'serve' -WindowStyle Hidden
+            foreach ($attempt in 1..60) {
+              try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null; return } catch { Start-Sleep -Seconds 1 }
+            }
+            throw 'Ollama did not answer'
+          }
+          function Assert-Status($origin, $expected) {
+            $status = curl.exe -s -o NUL -w '%{http_code}' -H "Origin: $origin" $env:MODELS_URL
+            Write-Output "Origin $origin -> HTTP $status (expected $expected)"
+            if ("$status" -ne "$expected") { throw "Origin $origin got HTTP $status, expected $expected" }
+          }
+          '@ | Set-Content "$env:RUNNER_TEMP\checks.ps1"
+      - name: Before the steps, Ollama refuses the extension
+        run: |
+          . "$env:RUNNER_TEMP\checks.ps1"
+          Stop-Ollama
+          Start-OllamaLikeStartMenu
+          Assert-Status $env:ORIGIN 403
+      - name: The Settings steps make Ollama accept this extension and only this one
+        run: |
+          . "$env:RUNNER_TEMP\checks.ps1"
+          cmd /c "$env:RUNNER_TEMP\step-setx.cmd"
+          Stop-Ollama
+          Start-OllamaLikeStartMenu
+          Assert-Status $env:ORIGIN 200
+          Assert-Status $env:OTHER_ORIGIN 403

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="gpc-page">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Import Gmail headers</title>
+    <link rel="stylesheet" href="styles/design.css">
+    <link rel="stylesheet" href="styles/pages.css">
+    <link rel="stylesheet" href="styles/report.css">
+    <script src="dist/headers.js" defer></script>
+  </head>
+  <body class="gpc-options gpc-import">
+    <main>
+      <div class="page-heading">
+        <span class="brand-icon"><img src="icons/icon-48.png" width="38" height="38" alt=""></span>
+        <h1>Import Gmail headers</h1>
+      </div>
+      <p id="selected-message" class="intro"></p>
+      <ol id="import-steps" class="import-steps">
+        <li>Open the selected message in Gmail.</li>
+        <li>In that message’s <strong>More</strong> menu, choose <strong>Show original</strong> and select <strong>Copy to clipboard</strong>.</li>
+        <li>Paste the message source below. The extension reads only the header block.</li>
+      </ol>
+      <form autocomplete="off">
+        <fieldset id="source-fields" disabled>
+          <label for="source">Message source</label>
+          <textarea id="source" rows="8" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="source-error"></textarea>
+          <p id="source-error" class="field-error" role="alert"></p>
+          <button class="primary-button" type="submit">Review headers</button>
+        </fieldset>
+      </form>
+      <div id="import-notice" hidden>
+        <p id="import-status" role="status" tabindex="-1"></p>
+        <p id="import-next" hidden></p>
+        <button id="return-gmail" class="primary-button" type="button" hidden>Return to Gmail</button>
+        <button id="close-tab" class="secondary-button" type="button" hidden>Close this tab</button>
+      </div>
+      <section id="preview" class="import-preview" aria-label="Header review" hidden>
+        <div id="authentication"></div>
+        <label id="confirm-row" hidden>
+          <input id="confirm" type="checkbox">
+          Import anyway, for information only. The score will not change.
+        </label>
+        <div class="actions">
+          <button id="apply" class="primary-button" type="button" aria-describedby="apply-reason">Import headers</button>
+          <button id="cancel" class="text-button" type="button">Cancel import</button>
+          <span id="apply-reason" class="hint"></span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

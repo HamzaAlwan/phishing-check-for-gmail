@@ -1,0 +1,249 @@
+/* The inline AI panel and its verdict card, copied from extension/styles/gmail.css (.gpc-ai-inline and the rules
+   after it) and report.css (.gpc-ai-verdict and its parts), light theme only, scoped under the banner as in the
+   extension. Class names are the extension's, so a reader can find the rule each one mirrors.
+
+   One structural difference: the phases sit in the kit's Collapse, so each margin between them is padding inside
+   its Collapse (a margin outside a closed Collapse would leave a gap). The distances are the extension's. */
+
+.gpc-banner {
+  --gpc-lime: #d8f145;
+  --gpc-lime-ink: #283004;
+  --gpc-shell: #f3f4f1;
+
+  & .gpc-ai-inline {
+    box-sizing: border-box;
+    min-width: 0;
+    margin-block-start: 8px;
+    padding: 12px 0 4px;
+    border-top: 1px solid var(--gpc-banner-border);
+  }
+
+  & .gpc-ai-heading {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  & .gpc-ai-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & .gpc-ai-title .gpc-icon {
+    box-sizing: content-box;
+    width: 16px;
+    height: 16px;
+    padding: 4px;
+    border-radius: 50%;
+    background: var(--gpc-lime);
+    color: var(--gpc-lime-ink);
+  }
+
+  /* ---- Loading: the waiting line with its spinner (report.css .gpc-feedback, gmail.css loading) ---- */
+  & .gpc-feedback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-block: 10px;
+    color: var(--gpc-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  & .gpc-feedback[data-kind='loading']::before {
+    content: '';
+    flex: 0 0 10px;
+    height: 10px;
+    border: 2px solid var(--gpc-banner-border);
+    border-top-color: var(--gpc-banner-ink);
+    border-radius: 50%;
+    animation: gpc-spin 0.75s linear infinite;
+  }
+
+  /* ---- The preview ---- */
+  & .gpc-ai-preview {
+    padding-top: 8px;
+  }
+  & .gpc-ai-sharing {
+    margin-block: 4px;
+  }
+  & .gpc-ai-email-choice {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+  & .gpc-ai-email-choice input {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--gpc-banner-ink);
+  }
+  & .gpc-ai-consent {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 8px 0 4px;
+    font-size: 13px;
+  }
+  & .gpc-ai-consent dt {
+    font-weight: 600;
+  }
+  & .gpc-ai-consent dd {
+    margin: 0;
+  }
+  & .gpc-ai-model {
+    color: var(--gpc-banner-ink);
+    font-weight: 500;
+  }
+  & .gpc-ai-hint {
+    margin: 0;
+    color: var(--gpc-banner-muted);
+    font-size: 12px;
+  }
+  & .gpc-ai-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px 16px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--gpc-banner-border);
+  }
+  & .gpc-ai-inspect {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 12px;
+  }
+  /* A closed details' summary (gmail.css .gpc-ai-preview details > summary) */
+  & .gpc-ai-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: fit-content;
+    min-height: 28px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 7px;
+    color: var(--gpc-banner-ink);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  & .gpc-ai-summary .gpc-chevron {
+    width: 12px;
+    height: 12px;
+  }
+  & .gpc-ai-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  & .gpc-button.gpc-ai-cancel.ss-button {
+    background: transparent;
+    box-shadow: none;
+  }
+  & .gpc-button.gpc-scan-button.ss-button {
+    --ss-accent: var(--gpc-banner-ink);
+    color: var(--gpc-shell);
+  }
+  & .gpc-button.gpc-scan-button.ss-button[data-hover] {
+    background: var(--gpc-banner-ink);
+    filter: brightness(0.94);
+  }
+
+  /* ---- Success: the card, then Start another AI review ---- */
+  & .gpc-ai-opinion {
+    padding-top: 8px;
+  }
+  & .gpc-ai-recovery {
+    display: flex;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  & .gpc-ai-verdict {
+    --gpc-risk: var(--gpc-warn);
+    --gpc-risk-wash: var(--gpc-warn-wash);
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, var(--gpc-risk) 32%, transparent);
+    border-radius: 10px;
+    background: var(--gpc-risk-wash);
+    color: var(--gpc-ink);
+  }
+  & .gpc-ai-verdict-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  & .gpc-ai-verdict-icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--gpc-risk);
+  }
+  & .gpc-ai-verdict-label {
+    color: var(--gpc-risk);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  & .gpc-ai-agreement,
+  & .gpc-ai-evidence [role='listitem'] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--gpc-line);
+    background: var(--gpc-card);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  & .gpc-ai-agreement .gpc-icon {
+    width: 1em;
+    height: 1em;
+  }
+  & .gpc-ai-agreement[data-agrees='true'] {
+    color: var(--gpc-good);
+  }
+  & .gpc-ai-reason {
+    max-width: 70ch;
+    margin: 8px 0 0;
+    line-height: 1.5;
+  }
+  & .gpc-ai-evidence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0 0;
+  }
+  & .gpc-ai-evidence-lead {
+    margin-inline-end: 2px;
+    font-size: 12px;
+  }
+  & .gpc-ai-verdict :is(.gpc-review-scope, .gpc-ai-evidence-lead) {
+    color: color-mix(in oklab, var(--gpc-risk) 55%, var(--gpc-ink));
+  }
+  & .gpc-review-scope {
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+}
+
+@keyframes gpc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

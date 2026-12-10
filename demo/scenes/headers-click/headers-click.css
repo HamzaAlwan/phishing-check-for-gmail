@@ -1,0 +1,16 @@
+/* The headers-click video's frame, as the banner video's: a cool ground, the mail window pinned a 40px gutter from the top and
+   both sides and running off the bottom, so the eye has the whole message column and the banner sits mid-frame. */
+
+.sc-headers-click .ss-stage {
+  overflow: hidden;
+  background: #dfe5ee;
+}
+
+.sc-headers-click .mc-window {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 1200px;
+  height: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}

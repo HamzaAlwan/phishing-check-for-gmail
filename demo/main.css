@@ -1,0 +1,54 @@
+/* The page around a scene. Nothing here reaches into a stage. */
+html,
+body {
+  margin: 0;
+}
+
+html[data-capture='true'],
+html[data-capture='true'] body {
+  overflow: hidden;
+  background: #fff;
+}
+
+#capture {
+  position: relative;
+  overflow: hidden;
+}
+
+.viewer {
+  min-height: 100vh;
+  padding: 16px 24px 32px;
+  background: #f3f4f1;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #171916;
+}
+
+.viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1280px;
+  margin: 0 auto 16px;
+}
+
+.viewer__bar a {
+  color: inherit;
+}
+
+.viewer__bar a[aria-current='page'] {
+  font-weight: 600;
+}
+
+.viewer__bar button {
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid #d3d7cf;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+}
+
+.viewer__frame {
+  max-width: 1280px;
+  margin: 0 auto;
+}

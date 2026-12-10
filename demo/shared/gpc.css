@@ -1,0 +1,411 @@
+/* The extension's own UI, in its own tokens: copied from extension/styles/design.css (palette, type, lift),
+   report.css (label, findings, risk colours) and gmail.css (the banner), light theme only. Every class keeps the
+   extension's name (gpc-…), so a reader can find the rule it mirrors. The kit parts used inside (Button, Collapse,
+   Swap) take the extension's look through the kit's own tokens, mapped here as references/looks.md describes.
+
+   Motion: the real banner changes at once when a result arrives. The video eases the same changes (label, tint,
+   details) so they can be followed; the end states are the real ones. */
+
+@import './outfit.css';
+
+.gpc-banner,
+.gpc-link-tip,
+.gpc-link-warning,
+.gpc-list-marker,
+.gpc-ai {
+  --gpc-motion-fast: 100ms;
+  --gpc-motion-standard: 180ms;
+  --gpc-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --gpc-shell: #f3f4f1;
+  --gpc-card: #fff;
+  --gpc-inset: #f6f7f4;
+  --gpc-ink-primary: #171916;
+  --gpc-ink-quiet: #5f665c;
+  --gpc-rule: #e3e6e0;
+  --gpc-edge: #d3d7cf;
+  --gpc-lift: 0 2px 5px #1719160d;
+  --gpc-sans: Outfit, ui-sans-serif, system-ui, sans-serif;
+  --gpc-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* report.css: the risk colours */
+  --gpc-ink: var(--gpc-ink-primary);
+  --gpc-muted: var(--gpc-ink-quiet);
+  --gpc-line: var(--gpc-edge);
+  --gpc-good: #13634e;
+  --gpc-good-wash: #dff3e9;
+  --gpc-warn: #794409;
+  --gpc-warn-wash: #ffedd2;
+  --gpc-bad: #a02d3f;
+  --gpc-bad-wash: #fbe4e8;
+  --gpc-risk: #455d7b;
+  --gpc-risk-wash: #e5edf7;
+  /* The kit's tokens, mapped to the extension's (looks.md, From a codebase) */
+  --ss-font: var(--gpc-sans);
+  --ss-text-strong: var(--gpc-ink-primary);
+  --ss-text: var(--gpc-ink-quiet);
+  --ss-icon: var(--gpc-ink-primary);
+  --ss-surface: transparent;
+  --ss-ink-4: var(--gpc-edge);
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 10px;
+  --ss-radius-lg: 16px;
+  font-family: var(--gpc-sans);
+}
+
+[data-risk='safe'] {
+  --gpc-risk: var(--gpc-good);
+  --gpc-risk-wash: var(--gpc-good-wash);
+}
+[data-risk='suspicious'] {
+  --gpc-risk: var(--gpc-warn);
+  --gpc-risk-wash: var(--gpc-warn-wash);
+}
+[data-risk='likely-phishing'] {
+  --gpc-risk: var(--gpc-bad);
+  --gpc-risk-wash: var(--gpc-bad-wash);
+}
+
+/* ---- The banner (gmail.css) ---- */
+
+.gpc-banner {
+  --gpc-inline-padding: 12px;
+  --gpc-banner-background: var(--gpc-card);
+  --gpc-banner-border: var(--gpc-rule);
+  --gpc-banner-ink: var(--gpc-ink-primary);
+  --gpc-banner-muted: var(--gpc-ink-quiet);
+  /* The tint eases in the video; the real banner switches at once */
+  --gpc-tint: 200ms ease;
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: block;
+  /* 8px in the extension; 10px here so the card pads near-evenly (the film gate's uneven-padding line) */
+  padding: 10px var(--gpc-inline-padding);
+  border: 1px solid var(--gpc-banner-border);
+  border-radius: 16px;
+  background: var(--gpc-banner-background);
+  box-shadow: var(--gpc-lift);
+  color: var(--gpc-banner-ink);
+  text-align: start;
+  font: 13px/1.45 var(--gpc-sans);
+  transition:
+    background-color var(--gpc-tint),
+    border-color var(--gpc-tint);
+
+  &:is([data-risk='suspicious'], [data-risk='likely-phishing']) {
+    --gpc-banner-border: color-mix(in oklab, var(--gpc-risk) 42%, var(--gpc-card));
+    --gpc-banner-background: color-mix(in oklab, var(--gpc-risk-wash) 60%, var(--gpc-card));
+  }
+
+  & .gpc-banner-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 20px;
+  }
+
+  /* report.css .gpc-summary; gmail.css gives it a 32px minimum */
+  & .gpc-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 32px;
+  }
+
+  /* The label: a small dot pill when not checked, a larger pill with the risk's shape on a warning */
+  & .gpc-label {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 22px;
+    padding: 2px 8px;
+    border: 1px solid color-mix(in oklab, var(--gpc-risk) 24%, transparent);
+    border-radius: 6px;
+    background: var(--gpc-risk-wash);
+    color: var(--gpc-risk);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    will-change: transform;
+    transition:
+      background-color var(--gpc-tint),
+      border-color var(--gpc-tint),
+      color var(--gpc-tint),
+      padding 260ms var(--gpc-ease-out),
+      border-radius 260ms var(--gpc-ease-out),
+      min-height 260ms var(--gpc-ease-out);
+  }
+  & .gpc-label[data-warning] {
+    min-height: 24px;
+    padding: 3px 10px 3px 8px;
+    border-radius: 8px;
+  }
+  /* The mark slot: the 6px dot and the 16px shape share it; it eases between their widths */
+  & .gpc-label__mark {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 6px;
+    height: 16px;
+    margin-right: 6px;
+    transition: width 260ms var(--gpc-ease-out);
+  }
+  & .gpc-label[data-warning] .gpc-label__mark {
+    width: 16px;
+  }
+  & .gpc-label__dot,
+  & .gpc-label__shape {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transition: opacity 200ms ease;
+  }
+  & .gpc-label__dot {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  & .gpc-label__shape {
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    opacity: 0;
+    stroke-width: 2.25;
+  }
+  & .gpc-label[data-warning] .gpc-label__dot {
+    opacity: 0;
+  }
+  & .gpc-label[data-warning] .gpc-label__shape {
+    opacity: 1;
+  }
+  /* A warning's word is 14px (report.css, .gpc-label-warning); the word rolling out keeps its own 12px */
+  & .gpc-label[data-warning] .ss-roll__item[data-live] {
+    font-size: 14px;
+  }
+
+  /* The score and the summary sentence: muted, 12px; they arrive with the result */
+  & .gpc-summary-note {
+    color: var(--gpc-banner-muted);
+    font-size: 12px;
+    transition: opacity 300ms ease 120ms;
+  }
+  & .gpc-summary-score {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  & .gpc-summary-note[data-hidden] {
+    opacity: 0;
+    transition-duration: 0ms;
+    transition-delay: 0ms;
+  }
+
+  & .gpc-banner-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 0;
+  }
+  /* A button that joins the row opens its own width (and the 8px gap before it) while it fades in */
+  & .gpc-reveal {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-columns 320ms var(--gpc-ease-out),
+      opacity 200ms ease;
+  }
+  & .gpc-reveal[data-open] {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-columns 320ms var(--gpc-ease-out),
+      opacity 180ms ease 260ms;
+  }
+  & .gpc-reveal__clip {
+    overflow: hidden;
+    min-width: 0;
+  }
+  & .gpc-reveal__pad {
+    display: inline-flex;
+    padding-left: 8px;
+  }
+  & .gpc-reveal[data-first] .gpc-reveal__pad {
+    padding-left: 0;
+  }
+
+  /* The kit's Button in the extension's look: 32px, radius 10, a 1px edge, 13px medium */
+  & .gpc-button.ss-button {
+    --ss-button-pad: 12px;
+    --ss-button-pad-icon: 10px;
+    --ss-button-icon: 14px;
+    --ss-button-gap: 4px;
+    font-family: var(--gpc-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--gpc-banner-ink);
+  }
+  & .gpc-button.ss-button[data-hover] {
+    background: var(--gpc-inset);
+  }
+  & .gpc-chevron {
+    width: 14px;
+    height: 14px;
+    transition: transform var(--gpc-motion-standard) var(--gpc-ease-out);
+  }
+  & .gpc-chevron--up {
+    transform: rotate(180deg);
+  }
+
+  /* ---- The details (report.css and gmail.css, wide two-column layout) ---- */
+  & .gpc-details .gpc-report::before {
+    content: '';
+    display: block;
+    margin-block-start: 8px;
+    padding-block-end: 12px;
+    border-top: 1px solid var(--gpc-banner-border);
+    transition: border-color var(--gpc-tint);
+  }
+  & .gpc-extra > * {
+    will-change: transform;
+    transition:
+      opacity 320ms ease,
+      translate 420ms var(--gpc-ease-out);
+  }
+  /* Before a result the details wait faded, a step up; they arrive with the result. Closing after a result is
+     left to Collapse, which dims them over the height's travel, so the box is never seen empty. */
+  &[data-risk='not-checked'] .gpc-extra > * {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: none;
+  }
+  & .gpc-guidance,
+  & .gpc-why-line,
+  & .gpc-group-block {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+    color: var(--gpc-ink);
+  }
+  & .gpc-guidance {
+    margin: 0 0 10px;
+  }
+  & .gpc-actions {
+    margin: 0;
+    padding-inline-start: 16px;
+  }
+  & .gpc-actions li + li {
+    margin-top: 4px;
+  }
+  & .gpc-reassure {
+    grid-column: 2;
+    margin: 6px 0 0;
+    color: var(--gpc-muted);
+    font-size: 12px;
+  }
+  & .gpc-why-line {
+    margin: 0 0 10px;
+  }
+  & .gpc-group-block {
+    margin-top: 10px;
+  }
+  & .gpc-group {
+    display: block;
+    color: var(--gpc-ink);
+    font-size: 13px;
+  }
+  & .gpc-findings {
+    margin: 0;
+    padding-inline-start: 16px;
+    color: var(--gpc-ink);
+    list-style: disc;
+  }
+  & .gpc-findings li::marker {
+    color: var(--gpc-risk);
+  }
+  & .gpc-finding-line {
+    display: block;
+  }
+  & .gpc-points {
+    color: var(--gpc-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  & .gpc-why {
+    display: block;
+    margin-top: 1px;
+    color: var(--gpc-muted);
+    font-size: 12px;
+  }
+  & .gpc-link-comparison {
+    font-size: 13px;
+  }
+  & .gpc-link-comparison bdi {
+    color: var(--gpc-ink);
+    font-weight: 500;
+  }
+  & .gpc-host-domain {
+    color: var(--gpc-ink-primary);
+    font-family: var(--gpc-mono);
+    font-size: 1.08em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  & .gpc-arithmetic,
+  & .gpc-note-row {
+    margin-inline-start: calc(8.5rem + 16px);
+  }
+  /* report.css .gpc-weak; gmail.css puts it in the findings' column, as the arithmetic */
+  & .gpc-weak {
+    margin: 8px 0 0 calc(8.5rem + 16px);
+    color: var(--gpc-ink);
+    font-size: 13px;
+  }
+  & .gpc-arithmetic {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--gpc-banner-border);
+  }
+  & .gpc-note {
+    margin: 0;
+    color: var(--gpc-muted);
+    font-size: 12px;
+  }
+  & .gpc-note-row {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--gpc-banner-muted);
+  }
+  & .gpc-text-button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    padding: 0 2px;
+    color: var(--gpc-banner-muted);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+  }
+}
+
+/* ---- A flagged link in the message (gmail.css, a[data-gpc-flag]) ---- */
+.gpc-flag {
+  border-radius: 2px;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color 240ms ease,
+    background-color 240ms ease;
+}
+.gpc-flag.gpc-flag[data-flagged] {
+  text-decoration-style: wavy;
+  text-decoration-color: #c5221f;
+  background-color: color-mix(in oklab, #c5221f 10%, transparent);
+}

@@ -1,0 +1,989 @@
+:root {
+  color-scheme: light dark;
+  --page: #f0f2f8;
+  --surface: #fff;
+  --ink: #18243b;
+  --muted: #4d5c75;
+  --line: #c6cfe0;
+  --accent: #304d9a;
+  --accent-wash: #e5ebfa;
+  --focus: #2e59be;
+  --on-accent: #fff;
+  --brand-line: #bccbdf;
+  --brand-wash: #e6eefb;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+
+:root:is(.gpc-page, .gpc-settings-page) {
+  --page: var(--gpc-inset);
+  --surface: var(--gpc-card);
+  --ink: var(--gpc-ink-primary);
+  --muted: var(--gpc-ink-quiet);
+  --line: var(--gpc-edge);
+  --accent: var(--gpc-ink-primary);
+  --accent-wash: var(--gpc-lime-soft);
+  --focus: var(--gpc-ink-primary);
+  --on-accent: var(--gpc-lime-ink);
+  --brand-line: var(--gpc-edge);
+  --brand-wash: var(--gpc-inset);
+  font-family: var(--gpc-sans);
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Chrome injects body { font-family: system-ui; font-size: 75% } into extension pages. */
+body {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.gpc-popup-page {
+  background: var(--surface);
+}
+
+.gpc-popup {
+  width: 400px;
+  max-width: 100%;
+  margin-inline: auto;
+  background: var(--surface);
+}
+
+.gpc-popup main {
+  padding: 16px 16px 16px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 4px;
+  border: 1px solid var(--brand-line);
+  border-radius: 11px;
+  background: var(--brand-wash);
+}
+.brand-icon img {
+  display: block;
+}
+.gpc-popup .page-heading {
+  margin-bottom: 16px;
+}
+.gpc-popup h1 {
+  flex: 1;
+  font-size: 20px;
+}
+.gpc-popup header button {
+  min-height: 32px;
+  padding-inline: 10px;
+}
+
+.notice,
+.intro,
+.hint,
+output,
+#import-status,
+#settings-error {
+  color: var(--muted);
+}
+.notice {
+  margin: 0;
+  padding: 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+label,
+legend {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+:is(select, textarea, input[type="password"]) {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--gpc-control-edge, var(--line));
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.select-control {
+  position: relative;
+}
+.select-control::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 16px;
+  inline-size: 7px;
+  block-size: 7px;
+  border-inline-end: 1.5px solid var(--muted);
+  border-block-end: 1.5px solid var(--muted);
+  transform: translateY(-73%) rotate(45deg);
+  pointer-events: none;
+}
+.select-control select {
+  appearance: none;
+  display: block;
+  padding-inline-end: 32px;
+  text-overflow: ellipsis;
+}
+textarea {
+  display: block;
+  resize: vertical;
+}
+/* Placeholders use the quiet ink at full strength, which meets 4.5:1 in both themes. */
+:is(textarea, input)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+textarea#source {
+  font-family: var(--gpc-mono);
+}
+
+:is(button, select, textarea, input):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+input:is([type="radio"], [type="checkbox"]) {
+  accent-color: var(--accent);
+}
+
+.local-panel {
+  padding: 12px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+.gpc-popup #result {
+  margin-top: 8px;
+}
+/* The verdict leads the popup: the section title is a small caption, smaller than the label below it. */
+.gpc-popup #local-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.gpc-popup .gpc-label {
+  font-size: 13px;
+}
+.gpc-popup .gpc-label.gpc-label-warning {
+  font-size: 14px;
+}
+.gpc-popup .gpc-summary-score {
+  margin: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gpc-popup .gpc-auth-methods > div {
+  background: var(--page);
+  border-color: var(--line);
+}
+.gpc-popup #message-field {
+  margin-bottom: 12px;
+}
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.section-heading h2,
+.settings-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.gpc-options .settings-heading h2 {
+  font-size: 24px;
+}
+.single-sender {
+  max-width: 65%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+footer,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+footer {
+  margin: 10px 0 0;
+}
+/* Check headers and More actions share one row, so the bar stays short; an open More actions takes the full width. */
+.gpc-popup #popup-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px -12px -12px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  background: var(--page);
+}
+/* While More actions is open the bar stops being sticky, so it never grows upward under the pointer. */
+.gpc-popup #popup-actions:has(#more-actions[open]) {
+  position: static;
+}
+.gpc-findings-details {
+  margin-top: 8px;
+}
+.gpc-findings-details > summary {
+  min-block-size: 24px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.gpc-findings-details > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+#more-actions > summary {
+  min-block-size: 24px;
+}
+#popup-actions #header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+#popup-actions #header-controls[hidden],
+#popup-actions details[hidden] {
+  display: none;
+}
+#popup-actions #header-controls .gpc-feedback {
+  flex-basis: 100%;
+}
+#header-feedback[data-kind="success"]:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+#popup-actions #more-actions[open] {
+  flex-basis: 100%;
+}
+#more-actions summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+#more-actions[open] summary {
+  margin-bottom: 6px;
+}
+#more-actions #decision-status {
+  margin: 8px 0 0;
+}
+#more-actions .ai-payload {
+  max-height: 120px;
+  overflow: auto;
+}
+footer .gpc-feedback {
+  flex-basis: 100%;
+}
+
+:is(.text-button, .primary-button, .secondary-button) {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.text-button {
+  background: transparent;
+  color: var(--accent);
+}
+.secondary-button {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.primary-button {
+  background: var(--gpc-lime, var(--accent));
+  color: var(--gpc-lime-ink, var(--on-accent));
+}
+
+:is(.text-button, .secondary-button):hover:not(:disabled) {
+  background: var(--accent-wash);
+}
+.primary-button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+button:disabled {
+  color: var(--muted);
+  background: var(--page);
+  border-color: var(--line);
+  cursor: default;
+}
+
+.gpc-options main {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  padding: clamp(20px, 5vw, 56px) clamp(16px, 4vw, 32px);
+}
+
+.gpc-options .page-heading,
+.gpc-import h1 {
+  margin-bottom: 24px;
+}
+.gpc-options form {
+  margin-top: 0;
+}
+.gpc-options fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 16px;
+}
+/* Each column stacks its own panels, so a tall panel never leaves a gap beside it in the other column. */
+.settings-column {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.settings-panel {
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+.settings-heading {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.practice-case {
+  margin-top: 16px;
+}
+.practice-case > summary h3 {
+  display: inline;
+  margin: 0;
+  font-size: 16px;
+}
+.practice-case > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-block-size: 28px;
+  cursor: pointer;
+  list-style: none;
+}
+.practice-case > summary::-webkit-details-marker {
+  display: none;
+}
+.practice-case[open] > summary {
+  margin-bottom: 8px;
+}
+.practice-case > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.gpc-options .settings-heading .hint {
+  margin-bottom: 0;
+}
+
+.gpc-options .setting-group {
+  margin-bottom: 16px;
+}
+
+.gpc-options legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.gpc-options .hint {
+  margin: 4px 0 8px;
+}
+.gpc-options #thresholds {
+  margin-block-end: 0;
+}
+.gpc-options #trusted-notice {
+  margin-bottom: 8px;
+}
+.setting-callout {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--page);
+}
+.setting-callout .check-option,
+.gpc-options .setting-callout .hint {
+  margin: 0;
+}
+.gpc-options .setting-callout .hint {
+  margin-top: 4px;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mode-choice {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.mode-choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.mode-choice input {
+  margin: 0;
+}
+.mode-choice small {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.gpc-options .actions {
+  margin-top: 16px;
+}
+.gpc-options .actions:has(> output:empty),
+:is(#ai-model-hint, #practice-status):empty {
+  display: none;
+}
+.practice-message {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--page);
+}
+.notes-confirmation {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.notes-confirmation p {
+  margin: 0;
+}
+.notes-confirmation .actions {
+  margin-top: 6px;
+}
+#trust-sender {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.gpc-import :is(form, .import-preview) {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.gpc-import #authentication > .gpc-auth:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.gpc-import #import-notice > * {
+  margin: 0;
+}
+.gpc-import #import-notice > * + * {
+  margin-top: 8px;
+}
+.notes-table {
+  width: 100%;
+  margin: 8px 0 16px;
+  border-collapse: collapse;
+}
+.notes-table :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.notes-table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.gpc-import .intro:empty,
+#import-status:empty,
+#settings-error:empty {
+  display: none;
+}
+.gpc-import .intro {
+  margin: -10px 0 12px;
+  overflow-wrap: anywhere;
+}
+.gpc-import :is(#import-status, #import-next) {
+  overflow-wrap: anywhere;
+}
+
+.import-steps {
+  color: var(--ink);
+  padding-inline-start: 20px;
+}
+.gpc-import .page-heading h1 {
+  margin-bottom: 0;
+}
+.gpc-import .page-heading {
+  margin-bottom: 24px;
+}
+.gpc-import #close-tab {
+  margin-inline-start: 8px;
+}
+/* The SPF, DKIM and DMARC results sit as an inline row, not tiles inside the preview card. */
+.gpc-import .gpc-auth-methods > div {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+}
+.field-error {
+  margin: 6px 0 0;
+  color: var(--gpc-warn-ink);
+  font-weight: 500;
+}
+.field-error:empty {
+  display: none;
+}
+#apply-reason:empty {
+  display: none;
+}
+.import-steps li + li {
+  margin-top: 4px;
+}
+.gpc-import form button {
+  margin-top: 12px;
+}
+#confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 24px;
+  margin: 12px 0 0;
+  font-weight: 500;
+}
+
+.ai-panel {
+  margin-top: 10px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+.ai-panel[data-phase="loading"] {
+  min-block-size: 100px;
+}
+.ai-description {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.ai-panel .ai-button {
+  color: var(--accent);
+}
+.ai-panel > .gpc-feedback:not(:empty) {
+  margin-block-end: 10px;
+}
+.ai-preview {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  background: inherit;
+}
+.ai-preview > .hint {
+  margin: 0 0 8px;
+}
+.ai-preview h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.ai-data-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+}
+.ai-data-fields dt {
+  font-weight: 500;
+}
+.ai-data-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#ai-data-summary .hint {
+  margin: 8px 0;
+  font-size: 12px;
+}
+#ai-email-hint,
+#ai-sent-note {
+  font-size: 12px;
+}
+/* Cancel and Open AI settings sit at the end of the row, as the preview's Cancel does. */
+.ai-sent-actions {
+  justify-content: flex-end;
+}
+/* Consent as three plain rows: what is sent, to whom, and what is hidden. */
+.ai-consent {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ai-consent dt {
+  font-weight: 600;
+}
+.ai-consent dd {
+  margin: 0;
+}
+#ai-email-status:empty {
+  display: none;
+}
+#check-headers[data-checked="true"] {
+  opacity: 1;
+  color: var(--accent);
+  cursor: default;
+}
+:is(.ai-preview, .ai-sent) details {
+  margin-block-start: 10px;
+}
+:is(.ai-preview, .ai-sent) summary {
+  padding-block: 4px;
+  cursor: pointer;
+  font-weight: 500;
+}
+:is(#more-actions, .ai-preview, .ai-sent) summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.ai-payload {
+  max-height: 136px;
+  overflow: auto;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.4 var(--gpc-mono);
+}
+.ai-payload:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ai-preview .actions {
+  margin-top: 10px;
+}
+.ai-preview-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: 8px 2px;
+  background: var(--page);
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+.ai-preview #ai-include-email {
+  margin-block: 4px 0;
+}
+.ai-preview > .check-option {
+  min-height: 30px;
+  padding: 4px 4px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.ai-preview > .check-option:hover,
+.ai-preview > .check-option:focus-within {
+  background: var(--surface);
+}
+.ai-preview :is(summary, input, pre, button, .gpc-email-body) {
+  scroll-margin-block-end: 54px;
+}
+.gpc-popup :is(#ai-title, #header-feedback):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ai-opinion {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.connection-state {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.connection-state[data-connected="true"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.ai-settings .connection-state:not([data-connected="true"]) {
+  background: var(--page);
+}
+.provider-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.credential-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.credential-heading label {
+  margin: 0;
+}
+.route-card {
+  margin: 12px 0 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+}
+.route-card .hint {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+.ai-preview-setting {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ai-settings a {
+  color: var(--accent);
+}
+.check-option {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-top: 8px;
+}
+.check-option input {
+  margin-inline: 0;
+}
+
+@media (max-width: 780px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .mode-grid,
+  .provider-grid {
+    grid-template-columns: 1fr;
+  }
+  .gpc-popup main {
+    padding-inline: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c2638;
+    --surface: #141c2b;
+    --ink: #f2f5fb;
+    --muted: #b7c4da;
+    --line: #536480;
+    --accent: #bdceff;
+    --accent-wash: #293d65;
+    --focus: #a9c6ff;
+    --on-accent: #182747;
+    --brand-line: #536480;
+    --brand-wash: #222f4e;
+  }
+}
+
+@media (forced-colors: active) {
+  .select-control::after {
+    display: none;
+  }
+  .select-control select {
+    appearance: auto;
+  }
+}
+
+/* Gmail page health: shown instead of an empty or clean-looking result. */
+.health-notice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.health-notice[hidden] {
+  display: none;
+}
+.health-notice h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.health-notice p {
+  margin: 0;
+}
+.health-notice .ai-payload {
+  justify-self: stretch;
+  max-height: 160px;
+  overflow: auto;
+}
+
+/* Motion, from the tokens in design.css. */
+:is(.primary-button, .secondary-button, .mode-choice, .connection-state) {
+  transition:
+    background-color var(--gpc-motion-fast) var(--gpc-ease-out),
+    border-color var(--gpc-motion-fast) var(--gpc-ease-out),
+    color var(--gpc-motion-fast) var(--gpc-ease-out),
+    box-shadow var(--gpc-motion-fast) var(--gpc-ease-out),
+    opacity var(--gpc-motion-fast) var(--gpc-ease-out),
+    transform var(--gpc-motion-fast) var(--gpc-ease-out);
+}
+/* Press feedback: a slight scale, which moves nothing around the button. */
+:is(.primary-button, .secondary-button):active:not(:disabled) {
+  transform: scale(0.97);
+}
+:is(
+  #undo-trust,
+  #it-summary,
+  #ai-preview,
+  #ai-opinion,
+  #trusted-notice,
+  #local-panel,
+  #ai-panel,
+  .notice[role="status"],
+  #import-notice,
+  #import-next,
+  #preview,
+  #confirm-row,
+  #return-gmail,
+  #close-tab
+):not([hidden]),
+.practice-case {
+  animation: gpc-appear var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+.health-notice:not([hidden]) {
+  animation: gpc-settle var(--gpc-motion-standard) var(--gpc-ease-out);
+}
+
+/* Help: the quiet link in the popup header and the Settings navigation, and the bundled help page. */
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.help-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.gpc-popup header .help-link {
+  min-height: 32px;
+  padding-inline: 10px;
+}
+.gpc-help main {
+  width: min(100%, 760px);
+}
+.gpc-help section {
+  margin-top: 32px;
+  scroll-margin-top: 16px;
+}
+.gpc-help section:focus {
+  outline: none;
+}
+.gpc-help h2 {
+  font-size: 20px;
+}
+.gpc-help :is(p, li, dd) {
+  line-height: 1.55;
+}
+.gpc-help a {
+  color: var(--accent);
+}
+.help-contents {
+  padding-inline-start: 20px;
+}
+.help-terms dt {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.help-terms dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+.help-levels caption {
+  text-align: start;
+  color: var(--muted);
+  padding-bottom: 4px;
+}

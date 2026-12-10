@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" class="gpc-page">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phishing Check help</title>
+    <link rel="stylesheet" href="styles/design.css">
+    <link rel="stylesheet" href="styles/pages.css">
+    <script src="dist/help.js" defer></script>
+  </head>
+  <body class="gpc-options gpc-help">
+    <main>
+      <div class="page-heading">
+        <span class="brand-icon"><img src="icons/icon-48.png" width="38" height="38" alt=""></span>
+        <h1>How Phishing Check works</h1>
+      </div>
+      <nav aria-labelledby="help-contents-title">
+        <h2 id="help-contents-title">Contents</h2>
+        <ol class="help-contents">
+          <li><a href="#help-checks">What it checks</a></li>
+          <li><a href="#help-labels">What each result means</a></li>
+          <li><a href="#help-score">The score and the two warning levels</a></li>
+          <li><a href="#help-details">What Details shows</a></li>
+          <li><a href="#help-links">Link warnings and the thread summary</a></li>
+          <li><a href="#help-ai">The AI second opinion</a></li>
+          <li><a href="#help-local">Local model and Own server</a></li>
+          <li><a href="#help-storage">What is stored</a></li>
+        </ol>
+        <p>Short answers to common questions are in <a href="options.html#faq">Settings, Frequently asked questions</a>.</p>
+      </nav>
+
+      <section id="help-checks" aria-labelledby="help-checks-title" tabindex="-1">
+        <h2 id="help-checks-title">What it checks</h2>
+        <p>The extension reads the Gmail message you have open, in this browser, and checks it with local rules. It looks at the sender’s name and address, where the links in the message really go, the wording, and the names of attached files. When Gmail’s headers are available it also reads the Reply-To address and the SPF, DKIM and DMARC results.</p>
+        <p>It does not check:</p>
+        <ul>
+          <li>what is inside an attachment; only the file name is read;</li>
+          <li>the pages behind links; it reads the address, it does not visit it;</li>
+          <li>text inside images;</li>
+          <li>mail it was not shown, such as collapsed messages in a conversation or messages you have not opened.</li>
+        </ul>
+        <p>A result describes what the extension could read. A low result is not a promise that a message is safe.</p>
+      </section>
+
+      <section id="help-labels" aria-labelledby="help-labels-title" tabindex="-1">
+        <h2 id="help-labels-title">What each result means</h2>
+        <dl class="help-terms">
+          <dt>Low risk in available checks</dt>
+          <dd>The score stayed below the first warning level on everything the extension could read. Shortened to <strong>Low risk</strong> in the popup’s message list. Still take care with requests for passwords, payments or personal details.</dd>
+          <dt>Suspicious</dt>
+          <dd>Some warning signs were found. Read <strong>What to do</strong> and <strong>Why</strong> before you click a link, open an attachment or reply. Many suspicious messages are genuine; the findings say what to check.</dd>
+          <dt>Likely phishing</dt>
+          <dd>Several strong signs, or a combination that scams use. Don’t use its links, attachments or phone numbers. If it seems to come from someone you know, contact them another way. In Gmail you can choose <strong>Report phishing</strong> from the message menu.</dd>
+          <dt>Not fully checked</dt>
+          <dd>The rules found nothing, but the extension could not read the sender’s address, or Gmail’s page could not be read reliably. The result is not shown as low risk because the check was incomplete. Judge the message yourself.</dd>
+          <dt>Not checked</dt>
+          <dd>No check has run on this message yet. In Manual scan mode, use <strong>Check this message</strong>.</dd>
+          <dt>Unable to check</dt>
+          <dd>The extension could read neither the sender’s domain nor any link, so there was nothing to score. In the thread summary, a message that was not fully checked is also counted here.</dd>
+          <dt>Checks are not running</dt>
+          <dd>Gmail’s page has changed in a way this version can’t read, so opened messages are not being checked. No warning does not mean a message is safe. <strong>Copy diagnostics</strong> copies page element counts and the extension version, with no message content, to include in a report. The notice clears as soon as a conversation can be read again.</dd>
+        </dl>
+      </section>
+
+      <section id="help-score" aria-labelledby="help-score-title" tabindex="-1">
+        <h2 id="help-score-title">The score and the two warning levels</h2>
+        <p>Each rule that matches adds points to a score out of 100. Higher means more risk. Two levels turn the score into a label: one for <strong>Suspicious</strong> and one for <strong>Likely phishing</strong>. Sensitivity, in Settings, decides where they are.</p>
+        <table class="notes-table help-levels">
+          <caption>Warning levels for each sensitivity</caption>
+          <thead>
+            <tr><th scope="col">Sensitivity</th><th scope="col">Suspicious from</th><th scope="col">Likely phishing from</th></tr>
+          </thead>
+          <tbody id="help-levels"></tbody>
+        </table>
+        <p>Standard is the default. High warns on weaker single signs and gives more false alarms.</p>
+      </section>
+
+      <section id="help-details" aria-labelledby="help-details-title" tabindex="-1">
+        <h2 id="help-details-title">What Details shows</h2>
+        <p>The banner above the message shows the label and the score. While Details is closed, it also states the authentication result in one sentence, such as <strong>Authentication did not pass: DMARC Fail.</strong> <strong>Details</strong> opens the rest, in this order:</p>
+        <dl class="help-terms">
+          <dt>Why</dt>
+          <dd>One sentence from the two strongest findings.</dd>
+          <dt>What to do</dt>
+          <dd>Up to three steps for this message, most important first.</dd>
+          <dt>The findings</dt>
+          <dd>Grouped as Sender, Links, Wording, Files, Authentication and Combined signals. Each finding ends with the points its rule adds, such as <strong>+25</strong>, and explains itself on the next line. Combined signals are extra points for signs that scams use together, such as a password request next to a sign-in link to another site.</dd>
+          <dt>Weaker signs</dt>
+          <dd>When a warning has more than four findings, those under 10 points are folded into one line.</dd>
+          <dt>Authentication</dt>
+          <dd>Shown when Gmail’s headers were read. <strong>SPF</strong> checks whether the sending server may send mail for the sender’s domain. <strong>DKIM</strong> checks the sending domain’s signature on the message. <strong>DMARC</strong> checks that the From address matches a domain that passed SPF or DKIM. Forwarded mail and mailing lists can fail these checks harmlessly. When SPF or DKIM passed only for another organisation’s domain, such as a mailing service’s, the summary names that domain: Gmail shows such mail with “via” beside the sender. The passing results then say nothing about the From address, and this adds no points.</dd>
+        </dl>
+        <p>The warning levels and how the score adds up come last.</p>
+      </section>
+
+      <section id="help-links" aria-labelledby="help-links-title" tabindex="-1">
+        <h2 id="help-links-title">Link warnings and the thread summary</h2>
+        <p>In a checked message, a link with a serious finding gets a wavy red underline, and pointing at it shows where it really goes. Clicking it first shows a small warning with what the link text shows and the real destination. <strong>Cancel</strong> keeps you in Gmail; <strong>Open anyway</strong> opens the link in a new tab. Only serious findings ask first, such as link text that shows one site while the link goes to another. You can turn this off in <a href="options.html#local-settings">Settings, Local checks</a>.</p>
+        <p>With two or more messages open in a conversation, a line above the first reads, for example, <strong>Phishing check · 3 messages:</strong> followed by one button per result, such as <strong>1 likely phishing</strong> and <strong>2 low risk</strong>. A button moves to the first message with that result.</p>
+      </section>
+
+      <section id="help-ai" aria-labelledby="help-ai-title" tabindex="-1">
+        <h2 id="help-ai-title">The AI second opinion</h2>
+        <p>The AI second opinion is optional and off until you set it up in <a href="options.html#ai-settings">Settings, AI second opinion</a>. No email data is sent until you ask for a review and confirm it, unless you turn on <strong>Send to the AI in one click</strong>.</p>
+        <ul>
+          <li><strong>What is sent:</strong> a summary of the local check (rule codes, counts, the sender’s domain and the domains links show and lead to, never a full link address). If <strong>Include full visible email context</strong> is ticked, also the visible subject, sender and body text, with labelled passwords and codes replaced by [redacted]. Untick it to send the summary only.</li>
+          <li><strong>You see it first:</strong> the preview shows what will be sent, where it goes and which account pays, with the exact data under <strong>Data to send (JSON)</strong>.</li>
+          <li><strong>One click, if you choose:</strong> with <strong>Send to the AI in one click</strong> on, the button reads <strong>Send for AI review</strong> and sends the summary and the email at once, without the preview. Turning it on asks you to confirm what is sent and to whom, once for each provider. Afterwards <strong>What was sent</strong> shows the exact data. Turn it off in Settings with one click.</li>
+          <li><strong>Which model:</strong> choose it in Settings, where the models are grouped by accuracy and cost. <strong>Earlier versions</strong> holds older Claude and GPT models, for people who want to stay on a model they know.</li>
+          <li><strong>Checking your key:</strong> each time you open or reload Settings, and after you save a key, the extension asks the provider whether it still accepts the key. That request is free, carries only the key and no email, and Settings shows the answer: accepted, not accepted (create a new key and save it), or could not check right now.</li>
+          <li><strong>Who is billed:</strong> the account whose key you entered, at OpenRouter, OpenAI or Anthropic. A Local model or Own server review is billed by nobody unless your server bills you. The extension has no server and no account of its own.</li>
+        </ul>
+        <p>The AI’s opinion appears beside the local result. It never removes a local warning. Under its reason, the AI names up to three kinds of evidence from a fixed list, such as sender identity or link destination; the extension shows its own label for each, never the AI’s words.</p>
+      </section>
+
+      <section id="help-local" aria-labelledby="help-local-title" tabindex="-1">
+        <h2 id="help-local-title">Local model and Own server</h2>
+        <p>Two more routes send the review to a server you name, not to OpenRouter, OpenAI or Anthropic. The server must speak the OpenAI format.</p>
+        <dl class="help-terms">
+          <dt>Local model</dt>
+          <dd>The review goes to a model app on this computer, such as Ollama. It accepts only addresses on this computer. No key is needed unless your app asks for one.</dd>
+          <dt>Own server</dt>
+          <dd>The review goes to any address you type, such as a company server. A key is optional. An <strong>https</strong> address works anywhere. Plain http works only for a private-network IP address, and Settings and the review panel show a warning when you use it. The email then travels unencrypted on your network.</dd>
+        </dl>
+        <p>To connect:</p>
+        <ol>
+          <li>In <a href="options.html#ai-settings">Settings, AI second opinion</a>, pick <strong>Local model</strong> or <strong>Own server</strong> as the AI provider.</li>
+          <li>Type the server address. Local model fills in <strong>http://127.0.0.1:11434</strong>, the address Ollama uses.</li>
+          <li>Select <strong>Find models</strong>. Pick a model from the list, or type the model name if the server gives no list.</li>
+          <li>Select <strong>Connect</strong>. Chrome asks you to allow that one site. After a result, the button reads <strong>Check again</strong>.</li>
+        </ol>
+        <p><strong>Disconnect and forget</strong> removes the site access again.</p>
+
+        <h3 id="help-local-ollama">Ollama</h3>
+        <p>Ollama refuses extensions until you tell it to trust this one. Set <strong>OLLAMA_ORIGINS</strong> to this extension’s own address. Settings shows the exact command with a <strong>Copy</strong> button when the server answers 403, its way of refusing. It allows this extension only, not every extension in the browser.</p>
+        <ul>
+          <li><strong>macOS:</strong> run <strong>launchctl setenv OLLAMA_ORIGINS</strong> with the address Settings shows, then quit and reopen Ollama. Repeat this after you restart your Mac.</li>
+          <li><strong>Windows:</strong> run <strong>setx OLLAMA_ORIGINS</strong> with that address. Then quit Ollama from the taskbar and start it again from the Start menu.</li>
+          <li><strong>Linux (systemd):</strong> run <strong>sudo systemctl edit ollama.service</strong>. In the editor it opens, add two lines: <strong>[Service]</strong>, and below it <strong>Environment="OLLAMA_ORIGINS=…"</strong> with that address. Save, then run <strong>sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</strong>.</li>
+        </ul>
+        <p>Ollama reads a long email through a small window by default and cuts the rest without an error. If the answers ignore the email, set <strong>OLLAMA_CONTEXT_LENGTH=8192</strong> and restart Ollama.</p>
+
+        <h3 id="help-local-others">Other servers</h3>
+        <ul>
+          <li><strong>LM Studio:</strong> start its server and use port 1234, at <strong>http://127.0.0.1:1234</strong>. Enable CORS is not needed: the site access you give the extension lets it read LM Studio’s answers.</li>
+          <li><strong>llama.cpp:</strong> <strong>llama-server</strong> works without changes. If you start it with an API key, enter that key.</li>
+          <li><strong>vLLM, LiteLLM and similar:</strong> use the server’s address and key.</li>
+        </ul>
+
+        <h3 id="help-local-know">What to know</h3>
+        <ul>
+          <li><strong>Where it goes:</strong> the Gmail panel never shows the server address. Its <strong>To</strong> row says <strong>An app on this computer</strong>, or <strong>Your own server</strong> with <strong>over https</strong> or <strong>over plain http</strong>. The popup and Settings show the address.</li>
+          <li><strong>Cloud models:</strong> a model name ending in <strong>:cloud</strong> or <strong>-cloud</strong> runs on ollama.com, so the email leaves this computer. The review panel and Settings flag it.</li>
+          <li><strong>Keys:</strong> a key is sent only over https or to this computer, never over plain http.</li>
+          <li><strong>Quality:</strong> small local models judge phishing less reliably than the cloud models. Treat the answer as a hint.</li>
+          <li><strong>Time:</strong> these routes wait up to 2 minutes. A slow first answer from a large model is normal. Large models may time out on older versions of Chrome.</li>
+          <li><strong>One click:</strong> your confirmation is tied to the route and the server’s address. Changing the route, or the server (scheme, host or port), turns <strong>Send to the AI in one click</strong> off.</li>
+        </ul>
+      </section>
+
+      <section id="help-storage" aria-labelledby="help-storage-title" tabindex="-1">
+        <h2 id="help-storage-title">What is stored</h2>
+        <ul>
+          <li>Your settings sync with your Chrome profile. Trusted senders are encrypted on this device.</li>
+          <li>Sender history keeps scrambled (hashed) sender domains on this device, to notice a first message from a new domain. Clear it in <a href="options.html#sender-history">Settings, Sender history</a>.</li>
+          <li>Feedback notes keep the verdict, label, rule codes, score and date, with no sender, link or text. Review or clear them in <a href="options.html#feedback-notes">Settings, Feedback notes</a>.</li>
+          <li>An AI key stays encrypted for this browser session unless you choose to remember it. Remove it with <strong>Disconnect and forget</strong> in <a href="options.html#ai-settings">Settings, AI second opinion</a>.</li>
+          <li>Email text is read in memory and is not stored.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

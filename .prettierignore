@@ -1,0 +1,30 @@
+# Generated: the bundles esbuild writes and the lock file npm writes.
+extension/dist/
+package-lock.json
+# Third-party code and local folders git ignores.
+node_modules/
+release/
+reports/
+mail-samples/
+.claude/
+# The plan workspace is git-ignored scratch.
+.superpowers/
+.impeccable/
+.playwright-mcp/
+# The smoke-test browser profile: a signed-in Google session, not source.
+.smoke-profile/
+# The presentation keeps its own layout.
+docs/
+# The extension pages: Prettier adds whitespace inside text elements, which changes their textContent (two browser
+# tests read it); they stay as written.
+extension/*.html
+# Saved HTML fixtures imitate Gmail's markup and must stay byte-identical.
+tests/fixtures/*.html
+# Licence text shipped as written.
+extension/THIRD_PARTY_NOTICES.txt
+# Recordings stay exactly as scripts/eval-ai.mjs wrote them, so a re-record gives a clean diff.
+tests/fixtures/ai-recordings/*.json
+# The product videos project keeps the vendored Stageshow kit's style.
+demo/
+# The HTML standard's table of character names, kept on one line as generated.
+scripts/html-entities.json

@@ -1,0 +1,535 @@
+/* The mail client: one cool blue-gray family (a #f6f8fc canvas, a white panel, a pale blue Compose and Inbox pill),
+   the layout of the web mail people know, no brand. All classes start mc-. */
+
+.mc-window {
+  --mc-canvas: #f6f8fc;
+  --mc-ink: #1f1f1f;
+  --mc-quiet: #5e5e5e;
+  --mc-icon: #444746;
+  --mc-read: #f2f6fc;
+  --mc-line: #eceff3;
+  --ss-canvas: var(--mc-canvas);
+  --ss-icon: var(--mc-icon);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.mc-window .ss-window__bar {
+  background: #fff;
+}
+
+.mc-window .ss-window__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--mc-canvas);
+}
+
+.mc-sym {
+  display: block;
+  flex: none;
+  color: var(--mc-icon);
+}
+
+/* ---- Header ---- */
+
+.mc-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 60px;
+  padding: 0 12px;
+}
+
+.mc-head__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 208px;
+  flex: none;
+}
+
+.mc-round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+/* A neutral mark: an envelope and a plain word, no brand */
+.mc-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-mark .mc-sym {
+  color: #5f6368;
+}
+
+.mc-mark__word {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--mc-icon);
+  letter-spacing: -0.2px;
+}
+
+.mc-search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  max-width: 620px;
+  height: 44px;
+  padding: 0 10px 0 16px;
+  border-radius: 22px;
+  background: #e9eef6;
+}
+
+.mc-search__hint {
+  flex: 1;
+  font-size: 15px;
+  color: var(--mc-icon);
+}
+
+.mc-search__tune {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.mc-head__end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.mc-avatar.ss-avatar {
+  margin-left: 6px;
+}
+
+/* ---- Main: folders and the panel ---- */
+
+.mc-main {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  padding-right: 16px;
+}
+
+.mc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.mc-compose {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  margin: 0 0 14px 8px;
+  padding: 0 24px 0 18px;
+  border-radius: 16px;
+  background: #c2e7ff;
+}
+
+.mc-compose .mc-sym {
+  color: #001d35;
+}
+
+.mc-compose__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #001d35;
+}
+
+.mc-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 32px;
+  margin-right: 12px;
+  padding: 0 22px 0 24px;
+  border-radius: 0 16px 16px 0;
+}
+
+.mc-item[data-active] {
+  background: #d3e3fd;
+}
+
+.mc-item[data-active] .mc-sym {
+  color: #041e49;
+}
+
+.mc-item__label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #041e49;
+}
+
+.mc-item__count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #041e49;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-panel {
+  position: relative;
+  min-width: 0;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* The two views share the panel and crossfade: only the body changes, the chrome holds still. The toolbars sit
+   where they are (the pager is the same in both); the content under them, coming in, rises 8px as it fades in. The
+   view going out only fades, and its content drops back to its start once it is hidden. */
+.mc-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease,
+    visibility 0s linear 200ms;
+}
+
+.mc-view[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 200ms ease,
+    visibility 0s;
+}
+
+.mc-view .mc-list,
+.mc-view .mc-message__scroll {
+  will-change: transform;
+  transform: translateY(8px);
+  transition: transform 0s linear 200ms;
+}
+
+.mc-view[data-active] .mc-list,
+.mc-view[data-active] .mc-message__scroll {
+  transform: none;
+  transition: transform 200ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* ---- Toolbars ---- */
+
+.mc-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 48px;
+  padding: 0 16px 0 12px;
+}
+
+.mc-tools__group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mc-inbox .mc-tools__group {
+  gap: 20px;
+  padding-left: 10px;
+}
+
+.mc-tools__drop {
+  margin-left: -18px;
+}
+
+.mc-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transition: background-color 120ms ease;
+}
+
+.mc-tool[data-hover] {
+  background: #eaebef;
+}
+
+.mc-tool[data-pressed] {
+  background: #dfe1e5;
+}
+
+.mc-tools__sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: #dadce0;
+}
+
+.mc-tools__pager {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mc-tools__pager .ss-bar {
+  margin-right: 4px;
+}
+
+/* ---- The list ---- */
+
+.mc-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 200px minmax(0, 1fr) 72px;
+  align-items: center;
+  height: 40px;
+  padding: 0 20px 0 22px;
+  background: var(--mc-read);
+  box-shadow: inset 0 -1px 0 var(--mc-line);
+  transition:
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.mc-row[data-unread] {
+  background: #fff;
+}
+
+/* The hover: the row lifts on a soft shadow, edge to edge */
+.mc-row[data-hover],
+.mc-row[data-pressed-row] {
+  z-index: 2;
+  box-shadow:
+    inset 1px 0 0 #dadce0,
+    inset -1px 0 0 #dadce0,
+    0 1px 2px 0 rgba(60, 64, 67, 0.3),
+    0 1px 3px 1px rgba(60, 64, 67, 0.15);
+}
+
+.mc-row__icons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mc-row__icons .mc-sym {
+  color: #c4c7c5;
+}
+
+.mc-row__from {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 12px;
+  font-size: 14px;
+  color: var(--mc-ink);
+}
+
+.mc-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-row[data-unread] .mc-row__name {
+  font-weight: 600;
+}
+
+.mc-row__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.mc-row__text .ss-bar {
+  flex: none;
+}
+
+.mc-row[data-unread] .mc-row__subject {
+  font-weight: 600;
+}
+
+.mc-row__subject {
+  color: var(--mc-ink);
+}
+
+.mc-row__dash {
+  margin-left: -2px;
+  color: var(--mc-quiet);
+}
+
+.mc-row__date {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--mc-ink);
+}
+
+.mc-row[data-unread] .mc-row__date {
+  font-weight: 600;
+}
+
+/* ---- One message ---- */
+
+.mc-message {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mc-message__scroll {
+  flex: 1;
+}
+
+.mc-message__content {
+  padding: 0 24px 64px 16px;
+}
+
+.mc-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 14px 56px;
+}
+
+.mc-subject__text {
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--mc-ink);
+}
+
+.mc-subject__chip {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #ddd;
+  color: #444;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mc-sender {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+}
+
+.mc-sender__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+  min-width: 0;
+}
+
+.mc-sender__line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mc-sender__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mc-ink);
+}
+
+.mc-sender__address {
+  font-size: 12px;
+  color: var(--mc-quiet);
+}
+
+.mc-sender__to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mc-quiet);
+}
+
+.mc-sender__end {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 2px;
+}
+
+.mc-sender__date {
+  font-size: 12px;
+  color: var(--mc-quiet);
+}
+
+/* The extension's slot: before the body, at the body's indent (src/content.js, message.body.before) */
+.mc-ext {
+  padding: 14px 0 0 56px;
+}
+
+.mc-body {
+  will-change: transform;
+  padding: 18px 0 0 56px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: #222;
+}
+
+.mc-body p {
+  margin: 0;
+}
+
+.mc-body .mc-link {
+  color: #1155cc;
+  text-decoration-line: underline;
+  text-decoration-color: #1155cc;
+}
+
+.mc-body__filler {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 28px;
+}
+
+/* Reply and Forward under the message (MessageView replies): outlined pills at the body's indent */
+.mc-replies {
+  display: flex;
+  gap: 12px;
+  padding: 32px 0 0 56px;
+}
+
+.mc-reply.ss-button {
+  --ss-button-pad: 16px;
+  --ss-button-gap: 8px;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mc-icon);
+}
+
+.mc-sym--flip {
+  transform: scaleX(-1);
+}

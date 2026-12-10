@@ -1,0 +1,192 @@
+/* The banner after automatic header checks became the default (Banner's authNote, summaryAuth, details.auth and
+   noteExit="collapse"). Copied from extension/styles/report.css (.gpc-auth, .gpc-auth-inline, .gpc-auth-methods,
+   dd[data-status="pass"]) and gmail.css (.gpc-summary .gpc-auth-inline; the wide layout's .gpc-extra > .gpc-auth >
+   strong in the name column). Every rule is scoped to a class only those props draw, so other banners are unchanged.
+
+   Motion: the real banner redraws at once. The video eases the same changes (a sentence giving up its place, the
+   results row opening its line) so they can be followed; the end states are the real ones. */
+
+.gpc-banner {
+  /* The results, inline (report.css .gpc-auth, .gpc-auth-inline) */
+  & .gpc-auth-titled {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    color: var(--gpc-ink);
+    font-size: 12px;
+  }
+  & .gpc-auth-titled > strong {
+    font-weight: 700;
+  }
+  & .gpc-auth-titled .gpc-auth-source {
+    color: var(--gpc-muted);
+  }
+  & .gpc-auth-titled .gpc-auth-methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0;
+  }
+  & .gpc-auth-titled .gpc-auth-methods > div {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  & .gpc-auth-titled .gpc-auth-methods dt {
+    font-weight: 500;
+  }
+  & .gpc-auth-titled .gpc-auth-methods dd {
+    margin: 0;
+    color: var(--gpc-muted);
+  }
+  & .gpc-auth-methods dd[data-status='pass'] {
+    color: var(--gpc-good);
+  }
+  & .gpc-auth-titled .gpc-auth-term {
+    padding: 0 2px;
+    color: var(--gpc-ink);
+    font-weight: 500;
+    text-decoration: underline dotted color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  /* In the details (report.css .gpc-auth-inline: a rule above, 8px in, 12px down; gmail.css: the title in the name
+     column, 8.5rem and 8px, which with the row's 8px gap makes the 16px of the other sections) */
+  & .gpc-extra > .gpc-auth-titled {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--gpc-banner-border);
+  }
+  & .gpc-extra > .gpc-auth-titled > strong {
+    flex: 0 0 8.5rem;
+    margin-inline-end: 8px;
+  }
+
+  /* In a concise banner's summary (gmail.css .gpc-summary .gpc-auth-inline: no rule, no inset). The row wraps under
+     the label on these banners; its slot takes the line and opens it as the row fades in. Closed, it also gives back
+     the summary's 6px row gap. */
+  & .gpc-summary-auth-slot {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-rows: 0fr;
+    margin-top: -6px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 140ms ease,
+      grid-template-rows 260ms var(--gpc-ease-out) 120ms,
+      margin-top 260ms var(--gpc-ease-out) 120ms,
+      visibility 0s linear 380ms;
+  }
+  & .gpc-summary-auth-slot[data-open] {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    opacity: 1;
+    transition:
+      grid-template-rows 260ms var(--gpc-ease-out),
+      margin-top 260ms var(--gpc-ease-out),
+      opacity 220ms ease 200ms,
+      visibility 0s;
+    visibility: visible;
+  }
+  & .gpc-summary-auth-slot__clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* A summary sentence that gives up its place (noteExit="collapse"): it fades, then its slot and the 10px gap before
+     it close; arriving, the slot opens first and the sentence fades in */
+  & .gpc-note-slot {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    margin-inline-start: -10px;
+    transition:
+      grid-template-columns 300ms var(--gpc-ease-out) 140ms,
+      margin-inline-start 300ms var(--gpc-ease-out) 140ms;
+  }
+  & .gpc-note-slot[data-open] {
+    grid-template-columns: 1fr;
+    margin-inline-start: 0;
+    transition:
+      grid-template-columns 300ms var(--gpc-ease-out),
+      margin-inline-start 300ms var(--gpc-ease-out);
+  }
+  & .gpc-note-slot__clip {
+    min-width: 0;
+    overflow: hidden;
+  }
+  & .gpc-note-slot .gpc-summary-note {
+    display: block;
+    white-space: nowrap;
+  }
+  & .gpc-note-slot[data-open] .gpc-summary-note:not([data-hidden]) {
+    transition: opacity 220ms ease 200ms;
+  }
+  & .gpc-note-slot .gpc-summary-note[data-hidden] {
+    transition: opacity 140ms ease;
+  }
+}
+
+/* The Authentication section's slot in the details: closed while the shown result has none; opening, it carries the
+   arithmetic and the note row down, then the section fades in */
+.gpc-banner .gpc-extra > .gpc-auth-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 360ms var(--gpc-ease-out),
+    opacity 160ms ease,
+    visibility 0s linear 360ms;
+}
+.gpc-banner .gpc-extra > .gpc-auth-slot[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 360ms var(--gpc-ease-out),
+    opacity 220ms ease 340ms,
+    visibility 0s;
+}
+.gpc-banner .gpc-auth-slot__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.gpc-banner .gpc-auth-slot .gpc-auth-titled {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gpc-banner-border);
+}
+.gpc-banner .gpc-auth-slot .gpc-auth-titled > strong {
+  flex: 0 0 8.5rem;
+  margin-inline-end: 8px;
+}
+
+/* After a success the status line under the buttons is announced but not drawn (paintHeader), so it takes no width:
+   its closed row must not widen the actions column and narrow the summary */
+.gpc-banner[data-header='success'] .gpc-feedback-row {
+  contain: inline-size;
+}
+
+/* The status line under the buttons is not the AI panel's waiting line: the AI panel's rules for .gpc-feedback
+   (ai-panel.css: a spinner before it and 10px above and below) stay inside the panel, as gmail.css scopes them
+   (.gpc-ai-inline .gpc-feedback) */
+.gpc-banner .gpc-banner-actions .gpc-feedback {
+  display: block;
+  padding-bottom: 0;
+}
+.gpc-banner .gpc-banner-actions .gpc-feedback[data-kind='loading']::before {
+  content: none;
+}
+
+/* headers.css keeps the details of a later result faded while they wait closed. Details of the shown result that close
+   (the AI panel opening over them) keep their words while Collapse dims and closes them, as on a banner without the
+   header check */
+.gpc-banner[data-header]:not([data-risk='not-checked']) .gpc-details:not([data-shown]):not([data-waiting]) .gpc-extra > * {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 320ms ease,
+    translate 420ms var(--gpc-ease-out);
+}

@@ -1,0 +1,16 @@
+/* The AI video's frame: the banner scene's ground and window (a cool ground, the mail window a 40px gutter from the
+   top and both sides, off the bottom), so the videos read as one set. */
+
+.sc-ai .ss-stage {
+  overflow: hidden;
+  background: #dfe5ee;
+}
+
+.sc-ai .mc-window {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 1200px;
+  height: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}

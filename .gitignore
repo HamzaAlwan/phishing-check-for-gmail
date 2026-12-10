@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+.impeccable/
+release/
+.claude/worktrees/
+reports/
+# Left by a browser research tool.
+.playwright-mcp/
+
+# Real mail for `npm run measure -- --eml mail-samples` (phish/ and legit/ subfolders). Never commit it.
+mail-samples/
+
+# Office lock files
+~$*
+
+# The signed-in Google session of the smoke-test account (npm run smoke:live -- --login). A credential: never commit it.
+.smoke-profile/
+
+# The product videos project (demo/): its installs, builds and filmed frames.
+demo/node_modules/
+demo/dist/
+demo/out/
