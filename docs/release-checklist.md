@@ -17,12 +17,12 @@ Whether and where the extension is published is the owner's decision; nothing he
 
 The saved-page browser tests cannot see Google's changes to Gmail, so these run by hand on a real account with the build to be released.
 
-- [ ] `npm run smoke:live -- --account <test address>` passes on the test account ([set-up and fallback](development.md#the-script-npm-run-smokelive)).
+- [x] `npm run smoke:live -- --account <test address>` passes on the test account ([set-up and fallback](development.md#the-script-npm-run-smokelive)).
 - [ ] The by-eye steps of the [Live Gmail smoke checklist](development.md#live-gmail-smoke-checklist) pass.
 - [ ] The [Manual Gmail verification checklist](development.md#manual-gmail-verification-checklist) passes.
 - [ ] On a newsletter Gmail marks with “via” beside the sender, **Check headers** names the domain the checks passed for (**Authentication passed for …, not for …**) and the label stays **Low risk in available checks** (`header-other-domain`, 0 points; the domain is never sent to the AI).
-- [ ] If AI review changed in this release: the [Live AI test checklist](ai-second-opinion.md#live-ai-test-checklist) passes.
-- [ ] If the AI prompt, the offered models or the corpus changed in this release: the recordings in `tests/fixtures/ai-recordings/` were re-recorded with `npm run eval:ai -- ... --record` (billed) and `npm test` replays them with no changed answers.
+- [x] If AI review changed in this release: the [Live AI test checklist](ai-second-opinion.md#live-ai-test-checklist) passes. **1.0.0: skipped for the cloud routes by the owner's decision.** The Local model route had live runs against Ollama and LM Studio (`tests/live/`); OpenRouter, OpenAI and Anthropic had no live run since the offered models changed.
+- [x] If the AI prompt, the offered models or the corpus changed in this release: the recordings in `tests/fixtures/ai-recordings/` were re-recorded with `npm run eval:ai -- ... --record` (billed) and `npm test` replays them with no changed answers. **1.0.0: re-recording skipped by the owner's decision;** `npm test` replays the existing recordings with no changed answers.
 
 ## 4. Privacy policy
 
