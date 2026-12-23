@@ -9,7 +9,7 @@ import './low-risk.css'
 // The low-risk video, the banner video's calm companion. The inbox, with an ordinary note unread at the top. The
 // cursor opens it: the panel changes from the list to the message in place. The extension's banner above the body
 // says "Not checked" for a moment (automatic mode), then the check lands on its own: the label rolls to "No strong
-// warning signs", turns green, and the score and the two summary sentences arrive. Nothing opens: the real banner
+// warning signs" in its neutral colour, and the score and the two summary sentences arrive. Nothing opens: the real banner
 // is concise for a low result with nothing to list (no Details button, no details). Then the header check runs on its
 // own ("Check Gmail headers automatically" is on by default), quietly: only Check headers dims while it runs. The
 // headers are in: the button says Headers retrieved, "Authentication was not checked." gives up its place and the
@@ -104,7 +104,7 @@ async function script(a: Act<S>) {
   // shows only for a moment. A longer hold reads as Manual mode, where nothing happens until a click.
   await a.wait(300)
 
-  // The check lands: the label rolls and turns green, the score and the two sentences arrive; nothing opens
+  // The check lands: the label rolls, the score and the two sentences arrive; nothing opens
   a.mark('result')
   await a.set({ phase: 'result' })
 

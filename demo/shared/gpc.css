@@ -31,7 +31,6 @@
   --gpc-muted: var(--gpc-ink-quiet);
   --gpc-line: var(--gpc-edge);
   --gpc-good: #13634e;
-  --gpc-good-wash: #dff3e9;
   --gpc-warn: #794409;
   --gpc-warn-wash: #ffedd2;
   --gpc-bad: #a02d3f;
@@ -51,10 +50,6 @@
   font-family: var(--gpc-sans);
 }
 
-[data-risk='safe'] {
-  --gpc-risk: var(--gpc-good);
-  --gpc-risk-wash: var(--gpc-good-wash);
-}
 [data-risk='suspicious'] {
   --gpc-risk: var(--gpc-warn);
   --gpc-risk-wash: var(--gpc-warn-wash);

@@ -14,7 +14,7 @@ Result (`analyzeMessage`): label `Safe`, score 0, no findings, no coverage notes
 
 ## Beats
 
-Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the label rolls to "No strong warning signs" and turns green, score and the two sentences arrive; nothing opens (about 2.3 s) … the view eases in 1.24x on the banner and the message (3.2 to 4.3 s) … holds to the end; the resting cursor fades. Loop 7.9 s, 474 frames; poster at 5.25 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
+Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the label rolls to "No strong warning signs" in its neutral colour, score and the two sentences arrive; nothing opens (about 2.3 s) … the view eases in 1.24x on the banner and the message (3.2 to 4.3 s) … holds to the end; the resting cursor fades. Loop 7.9 s, 474 frames; poster at 5.25 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
 
 Captured: 1280 wide (the video is a fixed 1280 x 800 recording), light look, standard fidelity. Gate loop at 500 ms (`demo/out/shots/low-risk-gate.png`); payoff stills (`low-risk-payoff3.png`); the label roll slowed 4x at 50 ms following the label (`low-risk-slow-label.png`). Recorded video checked at seven points (`demo/out/check-low-risk/`), and its last 40 frames are byte-identical PNGs showing the result.
 

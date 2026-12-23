@@ -84,7 +84,7 @@ test("a dark banner keeps a different color for each risk", async () => {
     });
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
     await showsLabel(gmail, "Suspicious");
-    assert.deepEqual([safe, await labelColor(gmail)], ["rgb(154, 231, 203)", "rgb(255, 207, 137)"]);
+    assert.deepEqual([safe, await labelColor(gmail)], ["rgb(181, 201, 229)", "rgb(255, 207, 137)"]);
   });
 });
 

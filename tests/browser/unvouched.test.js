@@ -201,26 +201,32 @@ for (const [theme, page] of [
   ["light", "rgb(255, 255, 255)"],
   ["dark", "rgb(31, 31, 31)"],
 ]) {
-  test(`the middle result is neutral, not green, amber or red, on a ${theme} Gmail page`, async () => {
-    await withHistory(history(), mailFrom("ann@acme-billing.example"), async ({ gmail }) => {
-      await gmail.evaluate((color) => {
-        for (const node of [document.body, document.querySelector("[role=main]")]) node.style.background = color;
-      }, page);
-      await gmail.waitForFunction(
-        (expected) => document.querySelector(".gpc-banner")?.dataset.gpcTheme === expected,
-        theme,
-      );
-      const [red, green, blue] = await gmail.locator(".gpc-label").evaluate((node) =>
-        getComputedStyle(node)
-          .color.match(/[\d.]+/gu)
-          .map(Number),
-      );
-      assert.ok(blue >= red && blue >= green, `rgb(${red}, ${green}, ${blue})`);
-      if (process.env.UNVOUCHED_SCREENSHOTS)
-        await gmail.screenshot({
-          path: `${process.env.UNVOUCHED_SCREENSHOTS}/unvouched-${theme}.png`,
-          clip: { x: 0, y: 0, width: 1100, height: 210 },
-        });
-    });
+  test(`neither result without a warning is green, amber or red, on a ${theme} Gmail page`, async () => {
+    for (const [label, stored] of [
+      [UNVOUCHED, history()],
+      [QUIET, history({ entries: await seen("acme-billing.example") })],
+    ]) {
+      await withHistory(stored, mailFrom("ann@acme-billing.example"), async ({ gmail }) => {
+        await gmail.evaluate((color) => {
+          for (const node of [document.body, document.querySelector("[role=main]")]) node.style.background = color;
+        }, page);
+        await gmail.waitForFunction(
+          (expected) => document.querySelector(".gpc-banner")?.dataset.gpcTheme === expected,
+          theme,
+        );
+        assert.equal(await labelOf(gmail), label);
+        const [red, green, blue] = await gmail.locator(".gpc-label").evaluate((node) =>
+          getComputedStyle(node)
+            .color.match(/[\d.]+/gu)
+            .map(Number),
+        );
+        assert.ok(blue >= red && blue >= green, `${label}: rgb(${red}, ${green}, ${blue})`);
+        if (process.env.UNVOUCHED_SCREENSHOTS)
+          await gmail.screenshot({
+            path: `${process.env.UNVOUCHED_SCREENSHOTS}/${label === QUIET ? "quiet" : "unvouched"}-${theme}.png`,
+            clip: { x: 0, y: 0, width: 1100, height: 210 },
+          });
+      });
+    }
   });
 }

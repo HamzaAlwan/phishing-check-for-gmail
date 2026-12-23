@@ -10,7 +10,6 @@
   --gpc-muted: var(--gpc-ink-quiet, #5f665c);
   --gpc-line: var(--gpc-edge, #d3d7cf);
   --gpc-good: #13634e;
-  --gpc-good-wash: #dff3e9;
   --gpc-warn: #794409;
   --gpc-warn-wash: #ffedd2;
   --gpc-bad: #a02d3f;
@@ -463,7 +462,6 @@
 [data-gpc-theme="dark"] :is(.gpc-report, .gpc-auth, .gpc-feedback, .gpc-header-mark, .gpc-ai-verdict),
 :is(.gpc-banner, .gpc-rollup)[data-gpc-theme="dark"] {
   --gpc-good: #9ae7cb;
-  --gpc-good-wash: #164438;
   --gpc-warn: #ffcf89;
   --gpc-warn-wash: #49351d;
   --gpc-bad: #ffafb9;
@@ -476,7 +474,6 @@
   :is(.gpc-report, .gpc-auth, .gpc-feedback, .gpc-header-mark, .gpc-ai-verdict):not([data-gpc-theme="light"] *),
   :is(.gpc-banner, .gpc-rollup):not([data-gpc-theme="light"]) {
     --gpc-good: #9ae7cb;
-    --gpc-good-wash: #164438;
     --gpc-warn: #ffcf89;
     --gpc-warn-wash: #49351d;
     --gpc-bad: #ffafb9;
@@ -486,13 +483,8 @@
   }
 }
 
-/* Kept after the dark blocks, which have the same specificity, so each risk keeps its color. */
-.gpc-report[data-risk="safe"],
-.gpc-banner[data-risk="safe"] {
-  --gpc-risk: var(--gpc-good);
-  --gpc-risk-wash: var(--gpc-good-wash);
-}
-
+/* Kept after the dark blocks, which have the same specificity, so each risk keeps its color. A result without a warning
+   keeps the neutral default, never green: phishing the rules can't read gets it too. */
 .gpc-report[data-risk="suspicious"],
 .gpc-banner[data-risk="suspicious"] {
   --gpc-risk: var(--gpc-warn);
