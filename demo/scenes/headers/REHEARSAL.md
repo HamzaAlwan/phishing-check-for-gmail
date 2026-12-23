@@ -21,9 +21,9 @@ First result, no headers (setting off, or before the fetch returns), `analyzeMes
 
 | Label | Score | Findings |
 |---|---|---|
-| `Safe`, shown `Low risk in available checks` | 0 | none |
+| `Safe`, shown `No strong warning signs` | 0 | none |
 
-The banner is the concise low-risk banner: `Low risk in available checks` · `0 / 100` · `Authentication was not checked.` · `No matching rules.`, button Check headers, no Details.
+The banner is the concise low-risk banner: `No strong warning signs` · `0 / 100` · `Authentication was not checked.` · `No matching rules.`, button Check headers, no Details.
 
 Headers: `inspectHeaders(source, { address, messageId: "", date: NaN }, { fromGmail: true })` → status `strong`, binding `strong`, context `gmail`, source `From Gmail`, methods SPF `fail`, DKIM `none`, DMARC `fail`, no Reply-To. `checkImportedHeaders` → authentication findings:
 
@@ -38,7 +38,7 @@ Other header blocks tried: without a DKIM clause the result is the same (Suspici
 
 ## Beats
 
-Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the local result lands: Low risk in available checks, 0 / 100, Authentication was not checked. (about 2.3 s) … 0.2 s later, by itself, Check headers dims, the mark spins after it and Checking headers… opens a line under the buttons (2.5 to 3.8 s) … the headers are in: the button crossfades to Headers retrieved with its check, the label rolls to Suspicious with its triangle, the score rolls to 25 / 100, the card turns amber, the two summary sentences fade, the status line closes and the details open with Why, What to do and the Authentication group (about 3.8 s) … the view eases in 1.24x on the banner from its top through the results row (4.8 to 5.9 s) … the result holds to the end (about 3.6 s); the resting cursor fades. Loop 9.5 s, 570 frames; poster at 9.0 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
+Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the local result lands: No strong warning signs, 0 / 100, Authentication was not checked. (about 2.3 s) … 0.2 s later, by itself, Check headers dims, the mark spins after it and Checking headers… opens a line under the buttons (2.5 to 3.8 s) … the headers are in: the button crossfades to Headers retrieved with its check, the label rolls to Suspicious with its triangle, the score rolls to 25 / 100, the card turns amber, the two summary sentences fade, the status line closes and the details open with Why, What to do and the Authentication group (about 3.8 s) … the view eases in 1.24x on the banner from its top through the results row (4.8 to 5.9 s) … the result holds to the end (about 3.6 s); the resting cursor fades. Loop 9.5 s, 570 frames; poster at 9.0 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
 
 The cursor never goes near the banner after opening the message: it waits in empty surface at the stage's foot (1150, 772), right of the body sentence both before and after the push-in, so nothing suggests a click.
 

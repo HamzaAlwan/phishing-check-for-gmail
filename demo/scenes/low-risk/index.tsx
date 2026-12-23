@@ -8,8 +8,8 @@ import './low-risk.css'
 
 // The low-risk video, the banner video's calm companion. The inbox, with an ordinary note unread at the top. The
 // cursor opens it: the panel changes from the list to the message in place. The extension's banner above the body
-// says "Not checked" for a moment (automatic mode), then the check lands on its own: the label rolls to "Low risk in
-// available checks", turns green, and the score and the two summary sentences arrive. Nothing opens: the real banner
+// says "Not checked" for a moment (automatic mode), then the check lands on its own: the label rolls to "No strong
+// warning signs", turns green, and the score and the two summary sentences arrive. Nothing opens: the real banner
 // is concise for a low result with nothing to list (no Details button, no details). Then the header check runs on its
 // own ("Check Gmail headers automatically" is on by default), quietly: only Check headers dims while it runs. The
 // headers are in: the button says Headers retrieved, "Authentication was not checked." gives up its place and the

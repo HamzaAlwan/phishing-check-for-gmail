@@ -10,7 +10,7 @@ import { AUTH_PASSED } from './story'
 // (sender, link and body text below), at the default Standard sensitivity, automatic mode, no headers checked, and
 // no first-contact signal (a sender the device has seen before), on commit 7bc8623:
 //   analyzeMessage (src/detection/analyze.js)  -> label "Safe", score 0, no findings, no coverage notes
-//   displayRiskLabel (src/settings.js)          -> "Low risk in available checks"
+//   displayRiskLabel (src/settings.js)          -> "No strong warning signs"
 //   renderReport (src/ui/report.js), compact    -> mode "concise": the summary line only (label, score,
 //                                                  "Authentication was not checked.", "No matching rules."), no details
 //   applyChrome (src/content.js)                -> the Details button hidden (concise); Check headers shown
@@ -36,7 +36,7 @@ export const LOW_RISK_MESSAGE = {
 
 export const LOW_RISK_RESULT: BannerResult = {
   /** displayRiskLabel(LABELS.safe) */
-  label: 'Low risk in available checks',
+  label: 'No strong warning signs',
   risk: 'safe',
   score: '0 / 100',
   /** The summary sentence while no headers were read, then the concise banner's own note. */

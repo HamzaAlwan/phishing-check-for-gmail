@@ -12,7 +12,7 @@ import type { BannerResult } from './Banner'
 // The banner texts are not written for the video: they are what the extension produced for exactly this input, at the
 // default Standard sensitivity, automatic mode, no first-contact signal, with the extension's own functions run on the
 // repository's src/ (reports/headers-probe/probe.mjs, kept out of git; its output final.json):
-//   analyzeMessage (src/detection/analyze.js), no headers  -> "Safe" (shown "Low risk in available checks"), 0, no
+//   analyzeMessage (src/detection/analyze.js), no headers  -> "Safe" (shown "No strong warning signs"), 0, no
 //                                                             findings: the concise low-risk banner
 //   inspectHeaders (src/detection/headers.js), fromGmail   -> binding "strong", context "gmail" (one Received line from
 //                                                             mx.google.com and one Authentication-Results by it, before
@@ -84,7 +84,7 @@ export const HEADER_BUTTON = {
 /** The first result, before any headers: the concise low-risk banner (renderReport's "concise" mode). */
 export const LOCAL_RESULT: BannerResult = {
   /** displayRiskLabel(LABELS.safe) */
-  label: 'Low risk in available checks',
+  label: 'No strong warning signs',
   risk: 'safe',
   score: '0 / 100',
   notes: ['Authentication was not checked.', 'No matching rules.'],

@@ -10,11 +10,11 @@ Input (`demo/shared/low-risk-story.ts`), at Standard sensitivity, automatic mode
 - Link: text `northmere.example/agenda`, destination `https://northmere.example/agenda`
 - Body text: `Hi Sam,` / `The agenda for Thursday’s meeting is at northmere.example/agenda. We start at 10 in the small room upstairs.` / `If you have the figures for the spring programme, bring them along and we can settle the dates.` / `See you then,` / `Elin` (joined with line breaks), no attachments
 
-Result (`analyzeMessage`): label `Safe`, score 0, no findings, no coverage notes. `renderReport` (compact, as `src/content.js` calls it) returns mode `concise`: the summary only, `Low risk in available checks` (`displayRiskLabel`), `0 / 100`, `Authentication was not checked.`, `No matching rules.`; `applyChrome` hides Details (concise); no note row on a concise banner; `linkWarning` gives no warning, so the link keeps its plain look; `markerVerdict` gives no list marker. Probe: `reports/demo-probe/render-bands.mjs` (renders the real `renderReport` in Chrome from an esbuild bundle of `src/`), output in `render-bands.json`.
+Result (`analyzeMessage`): label `Safe`, score 0, no findings, no coverage notes. `renderReport` (compact, as `src/content.js` calls it) returns mode `concise`: the summary only, `No strong warning signs` (`displayRiskLabel`), `0 / 100`, `Authentication was not checked.`, `No matching rules.`; `applyChrome` hides Details (concise); no note row on a concise banner; `linkWarning` gives no warning, so the link keeps its plain look; `markerVerdict` gives no list marker. Probe: `reports/demo-probe/render-bands.mjs` (renders the real `renderReport` in Chrome from an esbuild bundle of `src/`), output in `render-bands.json`.
 
 ## Beats
 
-Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the label rolls to "Low risk in available checks" and turns green, score and the two sentences arrive; nothing opens (about 2.3 s) … the view eases in 1.24x on the banner and the message (3.2 to 4.3 s) … holds to the end; the resting cursor fades. Loop 7.9 s, 474 frames; poster at 5.25 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
+Inbox still, cursor rests in the toolbar (0 to 0.9 s) … row click, the panel swaps to the message (about 1.7 s) … "Not checked" for about 0.45 s … the label rolls to "No strong warning signs" and turns green, score and the two sentences arrive; nothing opens (about 2.3 s) … the view eases in 1.24x on the banner and the message (3.2 to 4.3 s) … holds to the end; the resting cursor fades. Loop 7.9 s, 474 frames; poster at 5.25 s. The next loop starts with a cut (`ENDS_WITH_CUT`).
 
 Captured: 1280 wide (the video is a fixed 1280 x 800 recording), light look, standard fidelity. Gate loop at 500 ms (`demo/out/shots/low-risk-gate.png`); payoff stills (`low-risk-payoff3.png`); the label roll slowed 4x at 50 ms following the label (`low-risk-slow-label.png`). Recorded video checked at seven points (`demo/out/check-low-risk/`), and its last 40 frames are byte-identical PNGs showing the result.
 
@@ -67,13 +67,13 @@ From: Elin Marsh <elin@northmere.example>
 
 | Result | Label | Score | Findings |
 |---|---|---|---|
-| Local, no headers | `Safe` (`Low risk in available checks`) | 0 | none |
-| With the headers | `Safe` (`Low risk in available checks`) | 0 | none |
+| Local, no headers | `Safe` (`No strong warning signs`) | 0 | none |
+| With the headers | `Safe` (`No strong warning signs`) | 0 | none |
 
 Both banners are concise (no Details button, no details, no note row). What changes in the summary:
 
-- Local: `Low risk in available checks` · `0 / 100` · `Authentication was not checked.` · `No matching rules.`
-- With the headers: `Low risk in available checks` · `0 / 100` · `No matching rules.` · then the results row, titled: `Authentication` `From Gmail` `SPF Pass` `DKIM Pass` `DMARC Pass` (renderReport's concise branch calls `renderAuthentication(summary, …, { inline: true })`; on this banner it wraps to a second line).
+- Local: `No strong warning signs` · `0 / 100` · `Authentication was not checked.` · `No matching rules.`
+- With the headers: `No strong warning signs` · `0 / 100` · `No matching rules.` · then the results row, titled: `Authentication` `From Gmail` `SPF Pass` `DKIM Pass` `DMARC Pass` (renderReport's concise branch calls `renderAuthentication(summary, …, { inline: true })`; on this banner it wraps to a second line).
 - No sentence about the authentication: `Authentication passed.` is the `authPrompt` here, but it repeats the results row, and on a concise banner that row is already in view (`rowFolded` false), so `renderReport` does not draw the sentence. (The sentence the owner saw on live Gmail, `Authentication passed, but that alone does not make an email safe.`, is the warning form; on a low result it would read `Authentication passed.` and is drawn only where the row starts folded.)
 - The button reads `Headers retrieved` with its check; while loading, Check headers dims, the mark spins and `Checking headers…` shows under it.
 
@@ -83,7 +83,7 @@ Other variant tried: without a DKIM clause and signature, DKIM reads `Unavailabl
 
 ### The video, recorded again
 
-Beats: inbox (0 to 0.9 s) … row click, the message opens in place … "Not checked" for about 0.45 s … the local result lands: `Low risk in available checks` · `0 / 100` · `Authentication was not checked.` · `No matching rules.` (about 2.4 s) … 0.25 s later the automatic header check runs quietly: only Check headers dims, for 1.0 s (an automatic check draws no spinning mark and no status line, `paintHeader` since 555468d) … the headers are in (about 3.7 s): the button crossfades to `Headers retrieved`, `Authentication was not checked.` fades and gives up its place so `No matching rules.` closes up beside the score, and the results row opens a line under the label: `Authentication` `From Gmail` `SPF Pass` `DKIM Pass` `DMARC Pass` … the view eases in 1.24x on the banner and the whole note (4.5 to 5.6 s) … holds to the end; the resting cursor fades. Loop 8.6 s (was 7.9 s), 516 frames; poster 6.4 s. The next loop starts with a cut.
+Beats: inbox (0 to 0.9 s) … row click, the message opens in place … "Not checked" for about 0.45 s … the local result lands: `No strong warning signs` · `0 / 100` · `Authentication was not checked.` · `No matching rules.` (about 2.4 s) … 0.25 s later the automatic header check runs quietly: only Check headers dims, for 1.0 s (an automatic check draws no spinning mark and no status line, `paintHeader` since 555468d) … the headers are in (about 3.7 s): the button crossfades to `Headers retrieved`, `Authentication was not checked.` fades and gives up its place so `No matching rules.` closes up beside the score, and the results row opens a line under the label: `Authentication` `From Gmail` `SPF Pass` `DKIM Pass` `DMARC Pass` … the view eases in 1.24x on the banner and the whole note (4.5 to 5.6 s) … holds to the end; the resting cursor fades. Loop 8.6 s (was 7.9 s), 516 frames; poster 6.4 s. The next loop starts with a cut.
 
 Banner props used: `result`/`sequence` (LOW_RISK_RESULT, LOW_RISK_HEADER_RESULT), `header`, `quiet`, `noteExit="collapse"`; the results row is the new `summaryAuth` (its slot takes the line under the label, where the real summary wraps it at this width; `reports/autoheaders-probe/ref-low-risk-872/headers.png` is the real CSS at this banner's width).
 
