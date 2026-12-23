@@ -24,7 +24,7 @@ async function noNewPage(context, action) {
   assert.equal(context.pages().length, before, "a tab opened");
 }
 
-test("a flagged link is marked and interrupted for mouse, keyboard, middle and modifier clicks; Open anyway opens it once", async () => {
+test("a flagged link is marked and interrupted for mouse, keyboard, middle and modifier clicks; selecting the address opens it once", async () => {
   await withFixture(
     async ({ gmail, context }) => {
       await serveDestinations(context);
@@ -38,9 +38,16 @@ test("a flagged link is marked and interrupted for mouse, keyboard, middle and m
       assert.match(await dialog.innerText(), /Check this link before opening it/u);
       assert.match(await dialog.innerText(), /paypal\.com/u);
       assert.match(await dialog.innerText(), /evil-site\.example/u);
+      assert.match(await dialog.innerText(), /To continue, select the address\./u);
+      assert.equal(await dialog.getByRole("button").count(), 2);
+      assert.equal(await dialog.getByRole("button", { name: "Open anyway" }).count(), 0);
       assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Cancel");
       await gmail.keyboard.press("Tab");
-      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Open anyway");
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "evil-site.example");
+      assert.equal(
+        await gmail.evaluate(() => document.activeElement.getAttribute("aria-label")),
+        "Open evil-site.example in a new tab",
+      );
       await gmail.keyboard.press("Tab");
       assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Cancel");
       await gmail.keyboard.press("Escape");
@@ -59,17 +66,29 @@ test("a flagged link is marked and interrupted for mouse, keyboard, middle and m
       await dialog.waitFor();
 
       // A page script cannot click through the warning.
-      await noNewPage(context, () => gmail.evaluate(() => document.querySelector(".gpc-link-open").click()));
+      await noNewPage(context, () => gmail.evaluate(() => document.querySelector(".gpc-link-address").click()));
       assert.equal(await dialog.count(), 1);
 
       const opened = context.waitForEvent("page");
-      await dialog.getByRole("button", { name: "Open anyway" }).click();
+      await dialog.getByRole("button", { name: "Open evil-site.example in a new tab" }).click();
       const tab = await opened;
       assert.equal(tab.url(), "https://evil-site.example/login");
       assert.equal(await tab.evaluate(() => window.opener), null);
       await dialog.waitFor({ state: "detached" });
       await new Promise((resolve) => setTimeout(resolve, 300));
       assert.equal(context.pages().length, 2);
+
+      // Enter and Space on the address open it too.
+      await gmail.bringToFront();
+      for (const key of ["Enter", "Space"]) {
+        await noNewPage(context, () => bad.click());
+        await gmail.keyboard.press("Tab");
+        const next = context.waitForEvent("page");
+        await gmail.keyboard.press(key);
+        assert.equal((await next).url(), "https://evil-site.example/login");
+        await dialog.waitFor({ state: "detached" });
+        await gmail.bringToFront();
+      }
     },
     page,
     { mode: "automatic" },

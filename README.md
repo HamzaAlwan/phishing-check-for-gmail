@@ -30,7 +30,7 @@ The same tricks, plus a password request under time pressure. The banner reads *
 
 Rest the pointer on a flagged link to see its real destination. A click asks first and opens nothing on its own.
 
-[![The pointer rests on a flagged link and a tip shows its real destination. A click opens a warning with Cancel and Open anyway.](docs/videos/link.gif)](docs/videos/link.mp4)
+[![The pointer rests on a flagged link and a tip shows its real destination. A click opens a warning with Cancel, where only selecting the real address continues.](docs/videos/link.gif)](docs/videos/link.mp4)
 
 ### The message list
 

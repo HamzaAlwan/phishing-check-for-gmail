@@ -1,7 +1,7 @@
 // The checks `npm run smoke:live` makes on live Gmail (ROADMAP 2.15), written as functions of a Playwright page so
 // tests/browser/smoke-live.test.js can run every one of them against the saved Gmail page. They only navigate and
 // read. They click only a message row (in the navigation step), the extension's own buttons, and a flagged link
-// followed by Cancel in the extension's own dialog; never Open anyway.
+// followed by Cancel in the extension's own dialog; never the address in it.
 import { readFile } from "node:fs/promises";
 import { failureNotes } from "../tests/browser/harness.js";
 import { gmailDiagnostics } from "../src/providers/gmail-diagnostics.js";
@@ -288,7 +288,7 @@ export async function checkLinkMarked(page, { destination }) {
   return { note: "data-gpc-flag=" + (await link.getAttribute("data-gpc-flag")) };
 }
 
-// Clicks the flagged link, expects the extension's dialog, and presses Cancel; never Open anyway.
+// Clicks the flagged link, expects the extension's dialog, and presses Cancel; never the address.
 export async function checkLinkCancel(page, context, { destination }) {
   const expected =
     "the extension's “Check this link before opening it” dialog; Cancel keeps Gmail open and opens no tab";

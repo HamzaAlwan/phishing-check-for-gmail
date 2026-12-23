@@ -7340,20 +7340,24 @@
       const facts = element(document2, "dl", { className: "gpc-link-warning-facts" });
       facts.id = id + "-facts";
       if (reason) reason.id = id + "-reason";
-      node.setAttribute("aria-describedby", reason ? reason.id + " " + facts.id : facts.id);
       const linkText = element(document2, "bdi", { text: warning.text || "(no visible text)" });
-      facts.append(
-        row("Link text", linkText),
-        row("Goes to", renderHost(document2, warning.destination, warning.registrable))
-      );
+      const address2 = element(document2, "button", { className: "gpc-button gpc-link-address" });
+      address2.type = "button";
+      address2.setAttribute("aria-label", `Open ${warning.destination} in a new tab`);
+      address2.append(renderHost(document2, warning.destination, warning.registrable));
+      facts.append(row("Link text", linkText), row("Goes to", address2));
+      const hint = element(document2, "p", {
+        className: "gpc-link-warning-hint",
+        text: "To continue, select the address."
+      });
+      hint.id = id + "-hint";
       const actions = element(document2, "div", { className: "gpc-link-warning-actions" });
       actions.append(element(document2, "span", { className: "gpc-link-warning-source", text: "Phishing Check" }));
       const cancel = element(document2, "button", { className: "gpc-button gpc-link-cancel", text: "Cancel" });
-      const proceed = element(document2, "button", { className: "gpc-button gpc-link-open", text: "Open anyway" });
       cancel.type = "button";
-      proceed.type = "button";
-      actions.append(cancel, proceed);
-      node.append(...[title, reason, facts, actions].filter(Boolean));
+      actions.append(cancel);
+      node.setAttribute("aria-describedby", [reason, facts, hint].flatMap((part) => part?.id ?? []).join(" "));
+      node.append(...[title, reason, facts, hint, actions].filter(Boolean));
       applyTheme(node);
       own(node);
       open = { node, anchor };
@@ -7361,7 +7365,7 @@
         if (!event.isTrusted) return;
         close();
       });
-      proceed.addEventListener("click", (event) => {
+      address2.addEventListener("click", (event) => {
         if (!event.isTrusted) return;
         close({ restoreFocus: false });
         view.open(href, "_blank", "noopener,noreferrer");
@@ -7374,7 +7378,7 @@
           close();
         } else if (event.key === "Tab") {
           event.preventDefault();
-          (document2.activeElement === cancel ? proceed : cancel).focus();
+          (document2.activeElement === cancel ? address2 : cancel).focus();
         }
       });
       document2.body.append(node);

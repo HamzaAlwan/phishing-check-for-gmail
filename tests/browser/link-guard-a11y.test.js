@@ -19,7 +19,7 @@ for (const [width, height, top] of [
   [360, 420, 260],
   [360, 240, 40],
 ]) {
-  test(`the click warning keeps both buttons inside a ${width}x${height} window`, async (t) => {
+  test(`the click warning keeps both controls reachable inside a ${width}x${height} window`, async (t) => {
     await withFixture(
       async ({ gmail }) => {
         await gmail.setViewportSize({ width, height });
@@ -33,12 +33,16 @@ for (const [width, height, top] of [
             const rect = element.getBoundingClientRect();
             return { top: Math.round(rect.top), bottom: Math.round(rect.bottom) };
           };
-          // A dialog taller than the window scrolls inside itself; scroll it to the end to reach the buttons.
-          node.scrollTop = node.scrollHeight;
+          // A dialog taller than the window scrolls inside itself; scroll each control into view to reach it.
+          const reached = (selector) => {
+            const control = node.querySelector(selector);
+            control.scrollIntoView({ block: "nearest" });
+            return box(control);
+          };
           return {
             dialog: box(node),
-            cancel: box(node.querySelector(".gpc-link-cancel")),
-            open: box(node.querySelector(".gpc-link-open")),
+            cancel: reached(".gpc-link-cancel"),
+            address: reached(".gpc-link-address"),
             window: innerHeight,
             scrolls: node.scrollHeight > node.clientHeight,
           };
@@ -48,8 +52,8 @@ for (const [width, height, top] of [
           boxes.dialog.top >= 8 && boxes.dialog.bottom <= boxes.window - 8 + 1,
           "the dialog is inside the window",
         );
-        for (const button of [boxes.cancel, boxes.open]) {
-          assert.ok(button.top >= 0 && button.bottom <= boxes.window, "each button can be seen");
+        for (const button of [boxes.cancel, boxes.address]) {
+          assert.ok(button.top >= 0 && button.bottom <= boxes.window, "each control can be seen");
         }
       },
       page(top),

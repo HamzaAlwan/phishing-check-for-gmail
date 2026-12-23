@@ -115,7 +115,7 @@ Before any check it reads the signed-in address from Gmail and stops unless it i
 
 "Gmail's styles move no part of a banner" means every visible element of the banner lies within the banner's left and right edges, and every list and list item in it keeps the indent the extension's own stylesheets give it, measured on a copy of the banner in an empty frame. This is the check that would have caught the AI tags that Gmail's list styles indented.
 
-**What it never does.** It never sends, deletes, archives, stars, labels or reports mail. It only navigates and reads. It clicks only a message row to open it, the extension's own buttons, and the marked link followed by **Cancel**; never **Open anyway**. Opening a message marks it as read.
+**What it never does.** It never sends, deletes, archives, stars, labels or reports mail. It only navigates and reads. It clicks only a message row to open it, the extension's own buttons, and the marked link followed by **Cancel**; never the address in that question. Opening a message marks it as read.
 
 **If Google refuses the bundled Chromium** (sign-in blocked, or the session is gone when the run starts), use your installed Chrome with a separate profile folder instead:
 
@@ -132,7 +132,7 @@ Before any check it reads the signed-in address from Gmail and stops unless it i
 The script does not cover these. It covers what earlier versions of this list checked by eye: a banner with a label and no **Checks are not running** notice, the link warning with **Cancel**, the attachment in **Details**, and the inbox list.
 
 1. Open a conversation with several expanded messages: the banner names the right sender and the popup lists each expanded message.
-2. On the test message, hovering the marked link shows **Goes to example.net**, and **Open anyway** opens one new tab. An ordinary link in the same message opens without a question.
+2. On the test message, hovering the marked link shows **Goes to example.net**, and selecting the address in the click warning opens one new tab. An ordinary link in the same message opens without a question.
 3. Open a message in **Spam**. Gmail's notice (“Why is this message in spam?”) is quoted under **Sender** in **Details** with 0 points. If Gmail shows a red or yellow warning on any message, check that the banner quotes it, and save the page (**Save page as → Web page, complete**) for roadmap 3.4.
 4. Open a draft and a chat. Neither shows **Checks are not running**.
 5. Look at the banner and the popup in dark mode and in a narrow window.

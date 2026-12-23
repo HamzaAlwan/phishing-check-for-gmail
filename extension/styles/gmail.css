@@ -770,8 +770,9 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
 .gpc-link-warning-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   gap: 4px 12px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 .gpc-link-warning-row {
   display: contents;
@@ -783,6 +784,12 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
   margin: 0;
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+/* The destination is the way through: drawn as a control, with the edge that keeps 3:1 against the dialog. */
+.gpc-link-warning .gpc-link-address {
+  max-inline-size: 100%;
+  border-color: var(--gpc-control-edge);
+  text-align: start;
 }
 .gpc-link-warning-actions {
   display: flex;
