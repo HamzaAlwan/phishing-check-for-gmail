@@ -21,5 +21,4 @@ export const scenes: Record<string, () => Promise<SceneModule>> = {
   'new-sender': () => import('./new-sender'),
   'likely-phishing': () => import('./likely-phishing'),
   headers: () => import('./headers'),
-  'headers-click': () => import('./headers-click'),
 }
