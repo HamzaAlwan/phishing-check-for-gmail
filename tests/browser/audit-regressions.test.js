@@ -226,16 +226,13 @@ test("unrelated layout changes leave the thread rollup quiet and theme preferenc
     `
     <article class="adn ads" data-message-id="second">
       <header class="gE"><span class="gD" email="sender@second.example">Second sender</span></header>
-      <div class="a3s">Second message</div>
+      <div class="a3s">Second message: <a href="https://different.example/guide">shop.example</a></div>
     </article></main>`,
   );
   await withFixture(
     async ({ gmail }) => {
       await gmail.locator(".gpc-rollup").waitFor();
-      assert.equal(
-        await gmail.locator(".gpc-rollup").textContent(),
-        "Phishing check · 2 messages: 2 with no strong warning signs",
-      );
+      assert.equal(await gmail.locator(".gpc-rollup").textContent(), "Phishing check · 2 messages: 1 suspicious");
       const writes = await gmail.evaluate(async () => {
         let count = 0;
         const rollup = document.querySelector(".gpc-rollup");
@@ -250,7 +247,8 @@ test("unrelated layout changes leave the thread rollup quiet and theme preferenc
       });
       assert.equal(writes, 0);
       await gmail.emulateMedia({ colorScheme: "dark" });
-      await gmail.locator('.gpc-banner[data-gpc-theme="dark"]').first().waitFor();
+      await gmail.locator('.gpc-banner[data-gpc-theme="dark"]:visible').waitFor();
+      await gmail.locator('.gpc-rollup[data-gpc-theme="dark"]').waitFor();
     },
     page,
     { mode: "automatic" },
