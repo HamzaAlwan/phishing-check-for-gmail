@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MESSAGES, article, installContrast, paintGmailTheme, withArticles } from "./contrast.js";
-import { assertSilent, wait, withFixture } from "./harness.js";
+import { assertSilent, forgetAllSenders, wait, withFixture } from "./harness.js";
 
 test("the thread summary names itself, uses the design tokens, and each count leads to its first message", async (t) => {
   await withFixture(
@@ -241,5 +241,25 @@ test("a sender with invalid punycode leaves both messages of the thread scored a
     // A warning second, so there is a summary line to show.
     withArticles(first, MESSAGES.suspicious),
     { mode: "automatic" },
+  );
+});
+
+// The sender history answers after the first score, so the summary has to follow a result that changes later.
+test("the thread summary counts a new sender once the sender history has answered", async () => {
+  const fresh = article(
+    "Tess Varga",
+    "tess@fernlow.example",
+    '<p>A short proposal.</p><p><a href="https://fernlow.example/documents/spring">View document</a></p>',
+    "3009",
+  );
+  await withFixture(
+    async ({ gmail, context }) => {
+      await forgetAllSenders(gmail, context);
+      const rollup = gmail.locator(".gpc-rollup");
+      await rollup.getByRole("button", { name: "1 new sender" }).waitFor();
+      assert.equal(await rollup.textContent(), "Phishing check · 2 messages: 1 suspicious 1 new sender");
+    },
+    withArticles(fresh, MESSAGES.suspicious),
+    { mode: "automatic", settings: { autoHeaders: false } },
   );
 });

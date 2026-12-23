@@ -441,6 +441,8 @@ async function resolveFirstContact({ cacheKey, organization, address, id }) {
     // Every banner of the message, not only the one that asked: Gmail can redraw the message during the lookup.
     for (const state of activeStates)
       if (state.message.id === id && state.result && state.snapshot) scoreState(state, state.snapshot);
+    // A new sender changes what the message reads, and the thread summary counts that.
+    paintRollup();
   } catch {
     // Storage unavailable, or the extension context lost: the signal is simply absent.
   }

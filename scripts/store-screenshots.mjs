@@ -270,10 +270,24 @@ await step("8-local-model", async () => {
     });
     response.end(JSON.stringify(MODELS));
   });
-  await new Promise((done) => server.listen(OLLAMA_PORT, "127.0.0.1", done));
+  // A real Ollama may hold the port; the browser then answers for it, so nobody has to stop their own server.
+  const isPortFree = await new Promise((done) => {
+    server.once("error", () => done(false));
+    server.listen(OLLAMA_PORT, "127.0.0.1", () => done(true));
+  });
   try {
     await withFixture(
       async ({ gmail, context }) => {
+        if (!isPortFree) {
+          await context.route(`http://127.0.0.1:${OLLAMA_PORT}/**`, (route) =>
+            route.fulfill({
+              status: route.request().url().endsWith("/v1/models") ? 200 : 404,
+              contentType: "application/json",
+              headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify(MODELS),
+            }),
+          );
+        }
         const options = await openExtensionPage(context, gmail, "options.html");
         const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
         await worker.evaluate(() => {

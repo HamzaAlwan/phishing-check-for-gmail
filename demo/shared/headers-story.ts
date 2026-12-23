@@ -81,16 +81,6 @@ export const HEADER_BUTTON = {
   checking: 'Checking headers…',
 } as const
 
-/** The banner of a message with nothing to report. No message draws it since src/session/silence.js; only
- * shared/HeadersScene.tsx (the retired headers-click video) still reads it. */
-export const LOCAL_RESULT: BannerResult = {
-  /** displayRiskLabel(LABELS.safe) */
-  label: 'No strong warning signs',
-  risk: 'safe',
-  score: '0 / 100',
-  notes: ['Authentication was not checked.', 'No matching rules.'],
-}
-
 /** The result after the headers: a warning, its details open (applyChrome). The authentication sentence is hidden. */
 export const HEADER_RESULT: BannerResult = {
   /** displayRiskLabel(LABELS.suspicious) */
@@ -146,5 +136,3 @@ export const HEADER_RESULT: BannerResult = {
 /** For the README, one plain sentence per video: what the reader is looking at. */
 export const CAPTION_AUTO =
   'A message opened with the default settings: right after the local check, the extension reads the message’s authentication headers by itself.'
-export const CAPTION_CLICK =
-  'A message opened with “Check Gmail headers automatically” turned off in Settings: one click on “Check headers” reads the headers.'

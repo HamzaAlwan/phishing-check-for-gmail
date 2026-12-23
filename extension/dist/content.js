@@ -8832,6 +8832,7 @@
       if (!firstContact && !firstAddress) return;
       for (const state of activeStates)
         if (state.message.id === id && state.result && state.snapshot) scoreState(state, state.snapshot);
+      paintRollup();
     } catch {
     }
   }
