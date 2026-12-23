@@ -39,9 +39,6 @@ test("the reason is the link, then the attachment, then a weak sign", () => {
   assert.ok(fresh(weak).score > 0);
   assert.deepEqual(fresh(weak).unvouched, { sender: "acme.example", reason: "weak" });
 });
-  assert.ok(greeting.score > 0);
-  assert.deepEqual(greeting.unvouched, { sender: "acme.example", reason: "weak" });
-});
 
 test("nothing to act on, or a known sender, leaves the quiet result", () => {
   assert.equal(fresh().unvouched, undefined);
