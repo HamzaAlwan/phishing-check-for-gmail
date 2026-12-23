@@ -5461,6 +5461,7 @@
   function presentedLabel(result, options = {}) {
     return isPartial(result, options) ? LABELS.unable : shownLabel(result) ?? "Not checked";
   }
+  var NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
   var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
   function unvouchedReason({ reason, site, moreSites }) {
     if (reason === "attachment") return "an attachment";
@@ -5537,6 +5538,7 @@
       cuts: { suspicious: level.suspicious, likely: level.likely },
       coverage: result?.coverage ?? [],
       emptyRules: checked && findings.length === 0 && (result.coverage?.length ?? 0) === 0,
+      limits: checked && !risky2 ? NOT_CHECKED : "",
       groups: groupFindings(shown),
       weak: fold2.length ? {
         count: fold2.length,
@@ -5736,6 +5738,7 @@
       extra.append(guidance);
     }
     if (view.emptyRules) extra.append(element(document2, "p", { className: "gpc-note", text: "No matching rules." }));
+    if (view.limits) extra.append(element(document2, "p", { className: "gpc-note gpc-limits", text: view.limits }));
     if (!options.compact && view.sender) {
       const from = element(document2, "p", { className: "gpc-from" });
       from.append(element(document2, "span", { text: "From " }));

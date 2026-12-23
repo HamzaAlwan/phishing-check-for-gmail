@@ -379,10 +379,7 @@ test("a low result without the sender address, or while checks are not running, 
     assert.equal(view.collapsed, true);
     assert.equal(presentedLabel(result, options), "Unable to check");
   }
-  assert.equal(
-    threadRollup([presentedLabel(noSender), presentedLabel(safe)]),
-    "1 unable to check",
-  );
+  assert.equal(threadRollup([presentedLabel(noSender), presentedLabel(safe)]), "1 unable to check");
   assert.equal(presentResult(safe).displayLabel, "No strong warning signs");
   // A warning keeps its warning.
   const warned = { ...suspicious, coverage: ["Sender address unavailable."] };
