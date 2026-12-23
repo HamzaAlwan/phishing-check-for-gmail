@@ -6,12 +6,12 @@ import { thread, withFixture } from "./harness.js";
 
 const message = (index) =>
   `<article class="adn ads" data-message-id="m${index}"><header class="gE"><span class="gD" name="Sender ${index}" email="s${index}@shop.example">Sender ${index}</span></header>` +
-  `<div class="ii gt"><div class="a3s aiL"><p>Update ${index}: read the guide at <a href="https://${index % 3 ? "support.shop.example/help" : "different.example/login"}">shop.example</a>.</p></div></div></article>`;
+  `<div class="ii gt"><div class="a3s aiL"><p>Update ${index}: read the guide at <a href="https://${index % 3 ? "other.example/help" : "different.example/login"}">shop.example</a>.</p></div></div></article>`;
 
 test("opening a thread of 40 expanded messages", async (t) => {
   await withFixture(
     async ({ gmail }) => {
-      await gmail.locator(".gpc-banner .gpc-label").first().waitFor();
+      await gmail.locator(".gpc-banner .gpc-label").first().waitFor({ state: "attached" });
       const runs = [];
       for (let run = 0; run < 3; run++) {
         runs.push(
@@ -43,6 +43,8 @@ test("opening a thread of 40 expanded messages", async (t) => {
       const best = (key) => Math.min(...runs.map((run) => run[key])).toFixed(0);
       t.diagnostic(`labelled ${best("labelled")} ms, settled ${best("settled")} ms (best of 3)`);
       assert.ok(Number(best("labelled")) < 2000);
+      // Every message is a warning, so the time above is that of 40 banners on screen.
+      assert.equal(await gmail.locator(".gpc-banner:visible").count(), 40);
     },
     thread,
     { mode: "automatic" },
