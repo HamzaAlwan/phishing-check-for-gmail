@@ -143,6 +143,29 @@ async function runFixture(
   }
 }
 
+// Gives the extension a month of sender history that holds nobody, so the open message's sender is new to the reader.
+export async function forgetAllSenders(gmail, context) {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  // The first load records this sender; replacing the history before that write lands would let it win.
+  await worker.evaluate(async () => {
+    for (let attempt = 0; attempt < 250; attempt++) {
+      const { senderHistory } = await chrome.storage.local.get("senderHistory");
+      if (Object.keys(senderHistory?.entries ?? {}).length) return;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error("the message was never recorded");
+  });
+  const since = Date.now() - 30 * 86400000;
+  await worker.evaluate((senderHistory) => chrome.storage.local.set({ senderHistory }), {
+    version: 1,
+    salt: "fixture-salt",
+    startedAt: since,
+    addressesSince: since,
+    entries: {},
+  });
+  await gmail.reload();
+}
+
 export async function openExtensionPage(context, gmail, path) {
   const page = await context.newPage();
   await page.goto("chrome://extensions/");

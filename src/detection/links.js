@@ -218,7 +218,15 @@ export function inspectLink(link, catalog, options) {
       result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) }),
     signIn: Boolean(url && hasSignInCue(text, url)),
     download: downloadCue(text),
+    asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text))),
+    isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog)),
   };
+}
+
+// A page anyone can publish, also on a brand's own host when it is a listed form or site builder.
+function publishedPage(url, destination, catalog) {
+  const page = userContentPage(url, destination);
+  return page && (page.listed || !catalogOwned(destination.organization, catalog)) ? page : null;
 }
 
 // German, French, Spanish, Portuguese, Italian and Czech link wording, matched without accents.
@@ -446,8 +454,8 @@ export function checkLinks(
       );
     }
     // Pages anyone can publish add nothing alone; the combination with a lure is scored in combinations.js.
-    const page = destination.organization !== senderOrganization && userContentPage(url, destination);
-    if (page && (page.listed || !catalogOwned(destination.organization, catalog))) {
+    const page = destination.organization !== senderOrganization && publishedPage(url, destination, catalog);
+    if (page) {
       add("link-user-content", 0, `A link goes to ${page.host}, a page on ${page.name}, where anyone can publish.`);
       if (hasSignInCue(cleaned, url)) findings.get("link-user-content").signIn = true;
     }
@@ -504,6 +512,8 @@ export function unrelatedDestinations(links, catalog, organizations) {
 const ACTION_CUE =
   /\b(?:update|verify|confirm|validate|review|pay|renew|restore|unlock|reactivate|secure|sign[\s-]*in|log[\s-]*in|login)\b/iu;
 
+const hasActionCue = (text, url) => ACTION_CUE.test(text) || hasSignInCue(text, url);
+
 // Readable link destinations owned by none of the given organizations, not by the given brand and not by a hosted
 // identity service, and the first of them whose link text asks to act. Returns { sites, action } (action: a hostname
 // description or null).
@@ -523,7 +533,7 @@ export function actionLinksAway(links, catalog, organizations, brand) {
       continue;
     sites.add(organization);
     const text = cleanText(String(link.text ?? ""));
-    if (!action && (ACTION_CUE.test(text) || hasSignInCue(text, info.url))) action = info.destination;
+    if (!action && hasActionCue(text, info.url)) action = info.destination;
   }
   return { sites: sites.size, action };
 }

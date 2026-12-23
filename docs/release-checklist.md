@@ -62,7 +62,7 @@ The store takes up to five screenshots at 1280 × 800. `node scripts/store-scree
 
 - [x] `1-low-risk`: an ordinary message with the collapsed banner reading **No strong warning signs**.
 - [x] `2-suspicious`: a **Suspicious** message with the banner open: reasons, What to do, and the score.
-- [x] `3-likely-link`: a **Likely phishing** message with a flagged link and the click warning (**Goes to …**, Cancel / Open anyway).
+- [x] `3-likely-link`: a **Likely phishing** message with a flagged link and the click warning (**Goes to …** with the address to select, and Cancel).
 - [x] `4-popup`: the toolbar popup over a thread of three checked messages.
 - [x] `5-settings`: Settings → Local checks, showing scan mode, header checks, link warning and sensitivity.
 - [x] `6-ai-preview` and `7-ai-opinion`: an AI review preview with **Data to send (JSON)** open, then the opinion beside the local result.

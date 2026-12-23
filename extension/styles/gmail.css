@@ -709,6 +709,18 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
   text-decoration-color: #ff8a80 !important;
   background-color: color-mix(in oklab, #ff8a80 12%, transparent) !important;
 }
+/* A new sender's link that asks the reader to act is no finding: a dotted line without tint, in the blue-grey of the
+   "Can’t vouch for this sender" banner (report.css, --gpc-risk). */
+a[data-gpc-flag="new-sender"] {
+  text-decoration-style: dotted !important;
+  text-decoration-color: #455d7b !important;
+  text-decoration-thickness: 2px !important;
+  background-color: transparent !important;
+}
+a[data-gpc-flag="new-sender"][data-gpc-flag-theme="dark"] {
+  text-decoration-color: #b5c9e5 !important;
+  background-color: transparent !important;
+}
 .gpc-link-tip,
 .gpc-link-warning {
   position: fixed;
@@ -775,8 +787,9 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
 .gpc-link-warning-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   gap: 4px 12px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 .gpc-link-warning-row {
   display: contents;
@@ -788,6 +801,12 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
   margin: 0;
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+/* The destination is the way through: drawn as a control, with the edge that keeps 3:1 against the dialog. */
+.gpc-link-warning .gpc-link-address {
+  max-inline-size: 100%;
+  border-color: var(--gpc-control-edge);
+  text-align: start;
 }
 .gpc-link-warning-actions {
   display: flex;

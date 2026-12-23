@@ -2839,8 +2839,14 @@
       file: inspected.kind === "checked" ? linkFile(text, inspected, options, catalog) : null,
       ...options?.explainMismatch && result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) },
       signIn: Boolean(url && hasSignInCue(text, url)),
-      download: downloadCue(text)
+      download: downloadCue(text),
+      asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text))),
+      isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog))
     };
+  }
+  function publishedPage(url, destination, catalog) {
+    const page = userContentPage(url, destination);
+    return page && (page.listed || !catalogOwned(destination.organization, catalog)) ? page : null;
   }
   var signInI18n = /(?<![\p{L}\p{N}])(?:(?:jetzt )?anmelden|einloggen|(?:passwort|kennwort) zurucksetzen|konto (?:bestatigen|verifizieren)|se connecter|connectez-vous|connexion|reinitialiser (?:votre |le )?mot de passe|verifier (?:votre )?compte|iniciar sesion|inicie sesion|acceder a (?:su |tu )?cuenta|restablecer (?:su |tu |la )?contrasena|verificar (?:su |tu |sua )?(?:cuenta|conta)|fazer login|iniciar sessao|entrar na (?:sua )?conta|redefinir (?:a |sua )?senha|accedi|effettua (?:l')?accesso|reimposta(?:re)? (?:la )?password|verifica (?:il )?(?:tuo )?account|prihlasit se|prihlaste se|prihlaseni|overit ucet|obnovit heslo)(?![\p{L}\p{N}])/iu;
   var downloadI18n = /(?<![\p{L}\p{N}])(?:herunterladen|(?:dokument|datei|anhang) offnen|telecharger|ouvrir (?:le document|la piece jointe|le fichier)|descargar|abrir (?:el |o )?(?:documento|archivo|arquivo|adjunto|anexo)|baixar|scarica(?:re)?|apri (?:il )?(?:documento|file|allegato)|stahnout|stahnete|otevrit (?:dokument|prilohu|soubor))(?![\p{L}\p{N}])/iu;
@@ -2994,8 +3000,8 @@
           `A link downloads ${file.name} from ${destination.host}, a type of file that can run a program.`
         );
       }
-      const page = destination.organization !== senderOrganization && userContentPage(url, destination);
-      if (page && (page.listed || !catalogOwned(destination.organization, catalog))) {
+      const page = destination.organization !== senderOrganization && publishedPage(url, destination, catalog);
+      if (page) {
         add("link-user-content", 0, `A link goes to ${page.host}, a page on ${page.name}, where anyone can publish.`);
         if (hasSignInCue(cleaned, url)) findings.get("link-user-content").signIn = true;
       }
@@ -3035,6 +3041,7 @@
     return destinations;
   }
   var ACTION_CUE = /\b(?:update|verify|confirm|validate|review|pay|renew|restore|unlock|reactivate|secure|sign[\s-]*in|log[\s-]*in|login)\b/iu;
+  var hasActionCue = (text, url) => ACTION_CUE.test(text) || hasSignInCue(text, url);
   function actionLinksAway(links, catalog, organizations, brand) {
     const sites = /* @__PURE__ */ new Set();
     let action = null;
@@ -3046,7 +3053,7 @@
         continue;
       sites.add(organization);
       const text = cleanText(String(link.text ?? ""));
-      if (!action && (ACTION_CUE.test(text) || hasSignInCue(text, info.url))) action = info.destination;
+      if (!action && hasActionCue(text, info.url)) action = info.destination;
     }
     return { sites: sites.size, action };
   }
@@ -7170,10 +7177,15 @@
       ({ domains, signInDomains = [] }) => domains.includes(organization) || signInDomains.includes(organization)
     );
   }
+  function isActionFromNewSender(info, brands) {
+    if (!info.asksToAct && !info.file) return false;
+    return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
+  }
   function linkWarning(link, result, { catalog = defaultCatalog, senderAddress } = {}) {
     if (!isChecked(result)) return null;
     const present = new Set((result.findings ?? []).filter(({ points }) => points > 0).map(({ code }) => code));
-    if (!Object.values(GATES).some((code) => present.has(code))) return null;
+    const hasStrongFinding = Object.values(GATES).some((code) => present.has(code));
+    if (!hasStrongFinding && !result.unvouched) return null;
     const senderOrganization = senderDomain(senderAddress)?.organization;
     const info = inspectLink(link, catalog, { senderOrganization });
     if (info.kind !== "checked" || !info.destination) return null;
@@ -7250,6 +7262,18 @@
         registrable,
         reason: note(
           `This sign-in link goes to ${destination}, which isn’t a site of the organization the email claims to be from.`
+        )
+      };
+    }
+    if (result.unvouched && isActionFromNewSender(info, brands)) {
+      return {
+        kind: "new-sender",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(
+          `This is the first message from ${result.unvouched.sender}, and this link asks you to sign in, pay or download something at ${destination}.`
         )
       };
     }
@@ -7340,20 +7364,24 @@
       const facts = element(document2, "dl", { className: "gpc-link-warning-facts" });
       facts.id = id + "-facts";
       if (reason) reason.id = id + "-reason";
-      node.setAttribute("aria-describedby", reason ? reason.id + " " + facts.id : facts.id);
       const linkText = element(document2, "bdi", { text: warning.text || "(no visible text)" });
-      facts.append(
-        row("Link text", linkText),
-        row("Goes to", renderHost(document2, warning.destination, warning.registrable))
-      );
+      const address2 = element(document2, "button", { className: "gpc-button gpc-link-address" });
+      address2.type = "button";
+      address2.setAttribute("aria-label", `Open ${warning.destination} in a new tab`);
+      address2.append(renderHost(document2, warning.destination, warning.registrable));
+      facts.append(row("Link text", linkText), row("Goes to", address2));
+      const hint = element(document2, "p", {
+        className: "gpc-link-warning-hint",
+        text: "To continue, select the address."
+      });
+      hint.id = id + "-hint";
       const actions = element(document2, "div", { className: "gpc-link-warning-actions" });
       actions.append(element(document2, "span", { className: "gpc-link-warning-source", text: "Phishing Check" }));
       const cancel = element(document2, "button", { className: "gpc-button gpc-link-cancel", text: "Cancel" });
-      const proceed = element(document2, "button", { className: "gpc-button gpc-link-open", text: "Open anyway" });
       cancel.type = "button";
-      proceed.type = "button";
-      actions.append(cancel, proceed);
-      node.append(...[title, reason, facts, actions].filter(Boolean));
+      actions.append(cancel);
+      node.setAttribute("aria-describedby", [reason, facts, hint].flatMap((part) => part?.id ?? []).join(" "));
+      node.append(...[title, reason, facts, hint, actions].filter(Boolean));
       applyTheme(node);
       own(node);
       open = { node, anchor };
@@ -7361,7 +7389,7 @@
         if (!event.isTrusted) return;
         close();
       });
-      proceed.addEventListener("click", (event) => {
+      address2.addEventListener("click", (event) => {
         if (!event.isTrusted) return;
         close({ restoreFocus: false });
         view.open(href, "_blank", "noopener,noreferrer");
@@ -7374,7 +7402,7 @@
           close();
         } else if (event.key === "Tab") {
           event.preventDefault();
-          (document2.activeElement === cancel ? proceed : cancel).focus();
+          (document2.activeElement === cancel ? address2 : cancel).focus();
         }
       });
       document2.body.append(node);

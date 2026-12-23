@@ -64,9 +64,10 @@ export function createLinkGuard(document, { lookup, own = () => {}, theme = () =
   // is no longer in the document (`refresh`, scroll), and when its message goes (`clear`).
   //
   // The warning dialog is `open`: null when closed, `{ node, anchor }` when open. A trusted click or middle click on
-  // a flagged link opens it; Cancel and Escape close it and return focus to the link; Open anyway closes it and opens
-  // the captured address; a pointer press outside closes it without moving focus; `refresh` closes it when its link
-  // loses its flag or is no longer in the document, and `clear` when its message goes.
+  // a flagged link opens it with Cancel focused; Cancel and Escape close it and return focus to the link. The only way
+  // through is to select the real destination it shows, which closes it and opens the captured address; there is no
+  // one-click button, so the reader has to look at the address. A pointer press outside closes it without moving focus;
+  // `refresh` closes it when its link loses its flag or is no longer in the document, and `clear` when its message goes.
   function showTip(anchor, via = "hover") {
     if (dismissed === anchor || open) return;
     // Only a tip the pointer opened needs to be hoverable; one shown for keyboard focus lets clicks pass through.
@@ -121,20 +122,24 @@ export function createLinkGuard(document, { lookup, own = () => {}, theme = () =
     const facts = element(document, "dl", { className: "gpc-link-warning-facts" });
     facts.id = id + "-facts";
     if (reason) reason.id = id + "-reason";
-    node.setAttribute("aria-describedby", reason ? reason.id + " " + facts.id : facts.id);
     const linkText = element(document, "bdi", { text: warning.text || "(no visible text)" });
-    facts.append(
-      row("Link text", linkText),
-      row("Goes to", renderHost(document, warning.destination, warning.registrable)),
-    );
+    const address = element(document, "button", { className: "gpc-button gpc-link-address" });
+    address.type = "button";
+    address.setAttribute("aria-label", `Open ${warning.destination} in a new tab`);
+    address.append(renderHost(document, warning.destination, warning.registrable));
+    facts.append(row("Link text", linkText), row("Goes to", address));
+    const hint = element(document, "p", {
+      className: "gpc-link-warning-hint",
+      text: "To continue, select the address.",
+    });
+    hint.id = id + "-hint";
     const actions = element(document, "div", { className: "gpc-link-warning-actions" });
     actions.append(element(document, "span", { className: "gpc-link-warning-source", text: "Phishing Check" }));
     const cancel = element(document, "button", { className: "gpc-button gpc-link-cancel", text: "Cancel" });
-    const proceed = element(document, "button", { className: "gpc-button gpc-link-open", text: "Open anyway" });
     cancel.type = "button";
-    proceed.type = "button";
-    actions.append(cancel, proceed);
-    node.append(...[title, reason, facts, actions].filter(Boolean));
+    actions.append(cancel);
+    node.setAttribute("aria-describedby", [reason, facts, hint].flatMap((part) => part?.id ?? []).join(" "));
+    node.append(...[title, reason, facts, hint, actions].filter(Boolean));
     applyTheme(node);
     own(node);
     open = { node, anchor };
@@ -144,7 +149,7 @@ export function createLinkGuard(document, { lookup, own = () => {}, theme = () =
       if (!event.isTrusted) return;
       close();
     });
-    proceed.addEventListener("click", (event) => {
+    address.addEventListener("click", (event) => {
       if (!event.isTrusted) return;
       close({ restoreFocus: false });
       view.open(href, "_blank", "noopener,noreferrer");
@@ -157,7 +162,7 @@ export function createLinkGuard(document, { lookup, own = () => {}, theme = () =
         close();
       } else if (event.key === "Tab") {
         event.preventDefault();
-        (document.activeElement === cancel ? proceed : cancel).focus();
+        (document.activeElement === cancel ? address : cancel).focus();
       }
     });
     document.body.append(node);
