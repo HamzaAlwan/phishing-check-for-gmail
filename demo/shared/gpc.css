@@ -389,6 +389,25 @@
   }
 }
 
+/* The "Can’t vouch" sentence (report.css .gpc-unvouched-note): one line, cut with an ellipsis where the row has no room
+   for it. The count of links that ask first (.gpc-link-coverage) */
+.gpc-banner .gpc-unvouched-note {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gpc-banner .gpc-flagged-note {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--gpc-warn-wash);
+  color: var(--gpc-warn);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 /* ---- A flagged link in the message (gmail.css, a[data-gpc-flag]) ---- */
 .gpc-flag {
   border-radius: 2px;

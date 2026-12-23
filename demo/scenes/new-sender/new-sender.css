@@ -1,0 +1,35 @@
+/* The new-sender video's frame: a cool ground, the mail window pinned a 40px gutter from the top and both sides and
+   running off the bottom, so the eye has the whole message column and the banner sits mid-frame. */
+
+.sc-new-sender .ss-stage {
+  overflow: hidden;
+  background: #dfe5ee;
+}
+
+.sc-new-sender .mc-window {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 1200px;
+  height: 880px;
+  box-shadow: var(--ss-shadow-hero);
+}
+
+/* A plain-text note: a blank line between its paragraphs, as a mail client shows them */
+.sc-new-sender .mc-body > p + p,
+.sc-new-sender .mc-body > .ns-line,
+.sc-new-sender .mc-body > .ns-line + p {
+  margin-top: 20px;
+}
+
+/* The real banner draws a result at once; the video fades its sentences in so they can be followed */
+.sc-new-sender .gpc-banner .gpc-summary-note:not([data-hidden]),
+.sc-new-sender .gpc-banner .gpc-flagged-note {
+  animation: ns-arrive 220ms ease both;
+}
+
+@keyframes ns-arrive {
+  from {
+    opacity: 0;
+  }
+}
