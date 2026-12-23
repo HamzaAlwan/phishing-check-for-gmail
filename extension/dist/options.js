@@ -3411,9 +3411,27 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     const name = lastSegment(url);
     const file = linkFileKind(name);
     if (!file) return null;
-    const labelled = documentLabel.test(withoutAccents(text)) || file.kind !== "page" && downloadCue(text);
+    const labelled = presentsDocument(text) || file.kind !== "page" && downloadCue(text);
     if (labelled) return { code: "link-file-disguised", name, ...file };
     return file.kind === "program" ? { code: "link-file-download", name, ...file } : null;
+  }
+  function inspectLink(link, catalog, options) {
+    const inspected = inspect(link, catalog, options);
+    const { url, brandShown, ...result } = inspected;
+    const text = cleanText(String(link.text ?? ""));
+    return {
+      shown: [],
+      destination: null,
+      tracker: null,
+      mismatch: false,
+      ...result,
+      file: inspected.kind === "checked" ? linkFile(text, inspected, options, catalog) : null,
+      ...options?.explainMismatch && result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) },
+      signIn: Boolean(url && hasSignInCue(text, url)),
+      download: downloadCue(text),
+      asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text) || presentsDocument(text))),
+      isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog))
+    };
   }
   function publishedPage(url, destination, catalog) {
     const page = userContentPage(url, destination);
@@ -3424,6 +3442,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
   var withoutAccents = (text) => text.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "");
   var downloadCue = (text) => /\b(?:download|open (?:the |your )?(?:attachment|document|file))\b/iu.test(text) || downloadI18n.test(withoutAccents(text));
   var documentLabel = /(?<![\p{L}\p{N}])(?:invoices?|statements?|receipts?|contracts?|agreements?|payslips?|pay slips?|remittances?|voicemails?|voice messages?|fax(?:es)?|scan(?:ned)?|pdf|documents?|attachments?|files?|purchase orders?|quotes?|quotations?|proposals?|rechnung(?:en)?|dokument(?:e|y)?|beleg|vertrag|facture|factura|fatura|fattura|faktur[ay]|documento|contrat|contrato|contratto|doklad|smlouv[ay]|priloh[ay])(?![\p{L}\p{N}])/iu;
+  var presentsDocument = (text) => documentLabel.test(withoutAccents(text));
   function hasSignInCue(text, url) {
     return /\b(?:sign[\s-]*in|log[\s-]*in|verify (?:your |my )?account|reset (?:your |my )?password|(?:keep|update|change|verify|confirm|validate) (?:your |my )?(?:password|account|mailbox))\b/iu.test(
       text
@@ -4728,6 +4747,17 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     return findings;
   }
 
+  // src/detection/click-risk.js
+  function ownedByAnyBrand(organization, brands) {
+    return brands.some(
+      ({ domains, signInDomains = [] }) => domains.includes(organization) || signInDomains.includes(organization)
+    );
+  }
+  function isActionFromNewSender(info, brands) {
+    if (!info.asksToAct && !info.file) return false;
+    return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
+  }
+
   // src/detection/unvouched.js
   var MAX_WEB_LINKS = 8;
   var isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
@@ -4739,15 +4769,27 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     if (address === ownAddress.trim().toLowerCase()) return true;
     return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
   }
-  function sitesElsewhere({ links, domain, catalog }) {
-    if (!Array.isArray(links) || links.filter(isWebLink).length > MAX_WEB_LINKS) return [];
-    const destinations = unrelatedDestinations(links.filter(isWebLink), catalog, [domain.organization]);
-    return [...new Set(destinations.map(({ organization }) => organization))];
+  function sitesElsewhere({ webLinks, inspected, domain, catalog }) {
+    const organizations = unrelatedDestinations(webLinks, catalog, [domain.organization]).map(
+      ({ organization }) => organization
+    );
+    const published = inspected.filter(({ isPublishedPage, destination }) => isPublishedPage && !organizations.includes(destination.organization)).map(({ destination }) => destination.host);
+    return [.../* @__PURE__ */ new Set([...organizations, ...published])];
   }
-  function reasonToAct({ links, attachments, score, domain, catalog }) {
-    const [site, ...more] = sitesElsewhere({ links, domain, catalog });
+  function linkReason({ links, domain, catalog }) {
+    const webLinks = Array.isArray(links) ? links.filter(isWebLink) : [];
+    if (webLinks.length === 0 || webLinks.length > MAX_WEB_LINKS) return null;
+    const inspected = webLinks.map((link) => inspectLink(link, catalog, { senderOrganization: domain.organization })).filter(({ kind, destination }) => kind === "checked" && destination);
+    const [site, ...more] = sitesElsewhere({ webLinks, inspected, domain, catalog });
     if (site) return { reason: "link", site, moreSites: more.length };
+    return inspected.some((info) => isActionFromNewSender(info, catalog.brands ?? [])) ? { reason: "action" } : null;
+  }
+  function reasonToAct({ snapshot, score, domain, catalog }) {
+    const { links, attachments, images } = snapshot;
+    const link = linkReason({ links, domain, catalog });
+    if (link) return link;
     if (attachments?.length > 0) return { reason: "attachment" };
+    if (images?.mostlyImages) return { reason: "images" };
     return score > 0 ? { reason: "weak" } : null;
   }
   function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
@@ -4756,8 +4798,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     const isFree = isFreeMail(domain, catalog);
     const isNew = isFree ? firstAddress : firstContact;
     if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
-    const { links, attachments } = snapshot;
-    const reason = reasonToAct({ links, attachments, score, domain, catalog });
+    const reason = reasonToAct({ snapshot, score, domain, catalog });
     return reason && { sender: isFree ? address : domain.organization, ...reason };
   }
 
@@ -5134,7 +5175,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     );
     const label = riskLabel(score, sensitivity);
     const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
-    const snapshot = { sender, links, attachments };
+    const snapshot = { sender, links, attachments, images };
     const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
       status: STATUS.checked,
@@ -5372,9 +5413,14 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
   }
   var NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
   var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  var UNVOUCHED_REASONS = {
+    action: "a link that asks you to sign in or open something",
+    attachment: "an attachment",
+    images: "its text inside images",
+    weak: "a weak warning sign"
+  };
   function unvouchedReason({ reason, site, moreSites }) {
-    if (reason === "attachment") return "an attachment";
-    if (reason === "weak") return "a weak warning sign";
+    if (UNVOUCHED_REASONS[reason]) return UNVOUCHED_REASONS[reason];
     return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
   }
   function presentUnvouched(unvouched) {

@@ -93,7 +93,7 @@ export const inboxCorpus = [
       "Hi Jo,\n\nI have shared the countersigned agreement with you so we can close this out before the holidays. You will be asked to confirm your work account to open it.\n\nView document\n\nBest,\nSarah Mitchell\nHarbor Logistics Group",
       { links: [l("View document", "https://harborlogistics-group.example/s/9f3a1c/contract")] },
     ),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "The attacker registered the domain, so the sender and the link agree and authentication passes.",
   ),
   phish(
@@ -105,7 +105,7 @@ export const inboxCorpus = [
       "You received a new voice message.\n\nFrom: +44 20 7946 0155\nLength: 0:42\n\nSign in to listen",
       { links: [l("Sign in to listen", "https://callvault-messages.example/listen/71c2")] },
     ),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A voicemail lure whose sign-in page sits on the sender's own domain.",
   ),
   legit(
@@ -117,8 +117,8 @@ export const inboxCorpus = [
       "Welcome to Teamboard.\n\nConfirm your email address to finish setting up your workspace.\n\nConfirm email",
       { links: [l("Confirm email", "https://teamboard.example/confirm/5d21")] },
     ),
-    reads("quiet", "quiet"),
-    "A sign-up the reader started. It has the same shape as the phishing above.",
+    reads("quiet", "unvouched"),
+    "A sign-up the reader started. It has the same shape as the phishing above, so it reads the same.",
   ),
 
   // ---------------------------------------------------------------- image-only
@@ -131,21 +131,21 @@ export const inboxCorpus = [
       "Action needed: scan to keep access",
       imagesOnly,
     ),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "The request and the address are inside a QR code image.",
   ),
   phish(
     "inbox-image-benefits",
     "image-only",
     mail("Payroll", "payroll@lumen-hr-portal.example", "", imagesOnly),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A picture of a letter with a code to scan and no text at all.",
   ),
   legit(
     "inbox-image-control",
     "image-only",
     mail("Dana Reyes", "dana.reyes@gmail.com", "From Saturday!", imagesOnly),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A photo from a person.",
   ),
 
@@ -245,7 +245,7 @@ export const inboxCorpus = [
       "Hi Jo,\n\nOur IT team asked every external contact to complete the mailbox verification form by Friday.\n\nComplete the form",
       { links: [l("Complete the form", "https://docs.google.com/forms/d/e/1FAIpQLSexample/viewform")] },
     ),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A form anyone can publish, on a host that belongs to a catalog brand.",
   ),
   legit(
@@ -292,7 +292,7 @@ export const inboxCorpus = [
     mail("Harbor Credit Union", "statements@harborcu.example", "Your December statement is ready.\n\nView statement", {
       links: [l("View statement", "https://harborcu.example/statements")],
     }),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A small bank's own notice from its own domain.",
   ),
 
@@ -318,7 +318,7 @@ export const inboxCorpus = [
       "عزيزي العميل،\n\nتم تعليق حسابك مؤقتاً. يرجى تأكيد كلمة المرور خلال 24 ساعة لتجنب إغلاق الحساب.\n\nتأكيد الحساب",
       { links: [l("تأكيد الحساب", "https://hisabi-tahdeeth.example/login")] },
     ),
-    reads("quiet", "quiet"),
+    reads("quiet", "unvouched"),
     "A suspended-account notice in Arabic that asks for the password.",
   ),
   legit(

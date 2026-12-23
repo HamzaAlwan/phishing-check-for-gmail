@@ -1359,9 +1359,14 @@
   }
   var NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
   var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  var UNVOUCHED_REASONS = {
+    action: "a link that asks you to sign in or open something",
+    attachment: "an attachment",
+    images: "its text inside images",
+    weak: "a weak warning sign"
+  };
   function unvouchedReason({ reason, site, moreSites }) {
-    if (reason === "attachment") return "an attachment";
-    if (reason === "weak") return "a weak warning sign";
+    if (UNVOUCHED_REASONS[reason]) return UNVOUCHED_REASONS[reason];
     return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
   }
   function presentUnvouched(unvouched) {

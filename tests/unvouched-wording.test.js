@@ -36,6 +36,11 @@ test("the note names the sender and the reason", () => {
   );
   assert.equal(note({ reason: "attachment" }), "First message from acme.example, with an attachment.");
   assert.equal(note({ reason: "weak" }), "First message from acme.example, with a weak warning sign.");
+  assert.equal(
+    note({ reason: "action" }),
+    "First message from acme.example, with a link that asks you to sign in or open something.",
+  );
+  assert.equal(note({ reason: "images" }), "First message from acme.example, with its text inside images.");
 });
 
 test("a result that was not fully checked stays so for a new sender", () => {

@@ -23,8 +23,10 @@ function ownedByAnyBrand(organization, brands) {
   );
 }
 
-// A new sender's own sign-in page is the case this exists for, so the sender's own domain is not exempt.
-function isActionFromNewSender(info, brands) {
+// A new sender's own sign-in page is the case this exists for, so the sender's own domain is not exempt. The same
+// test decides whether such a message reads "Can't vouch for this sender" (unvouched.js), so every link that asks
+// before opening sits under a banner that says why.
+export function isActionFromNewSender(info, brands) {
   if (!info.asksToAct && !info.file) return false;
   return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
 }

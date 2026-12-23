@@ -198,7 +198,7 @@ function linkFile(text, { destination, url, unverified }, { senderOrganization }
   const name = lastSegment(url);
   const file = linkFileKind(name);
   if (!file) return null;
-  const labelled = documentLabel.test(withoutAccents(text)) || (file.kind !== "page" && downloadCue(text));
+  const labelled = presentsDocument(text) || (file.kind !== "page" && downloadCue(text));
   if (labelled) return { code: "link-file-disguised", name, ...file };
   return file.kind === "program" ? { code: "link-file-download", name, ...file } : null;
 }
@@ -218,7 +218,7 @@ export function inspectLink(link, catalog, options) {
       result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) }),
     signIn: Boolean(url && hasSignInCue(text, url)),
     download: downloadCue(text),
-    asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text))),
+    asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text) || presentsDocument(text))),
     isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog)),
   };
 }
@@ -241,6 +241,8 @@ const downloadCue = (text) =>
 // Link text that presents the link as a document, in the seven rule languages (matched without accents).
 const documentLabel =
   /(?<![\p{L}\p{N}])(?:invoices?|statements?|receipts?|contracts?|agreements?|payslips?|pay slips?|remittances?|voicemails?|voice messages?|fax(?:es)?|scan(?:ned)?|pdf|documents?|attachments?|files?|purchase orders?|quotes?|quotations?|proposals?|rechnung(?:en)?|dokument(?:e|y)?|beleg|vertrag|facture|factura|fatura|fattura|faktur[ay]|documento|contrat|contrato|contratto|doklad|smlouv[ay]|priloh[ay])(?![\p{L}\p{N}])/iu;
+
+const presentsDocument = (text) => documentLabel.test(withoutAccents(text));
 
 export function hasSignInCue(text, url) {
   return (

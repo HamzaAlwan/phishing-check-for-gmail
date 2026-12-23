@@ -110,3 +110,51 @@ test("a warning from a new free-mail address looks as it did: the note is left o
   assert.notEqual(first.label, "Safe");
   assert.deepEqual(first, analyzeMessage(message));
 });
+
+test("a link on the sender's own site that asks the reader to act is a reason", () => {
+  const own = (text, path = "/page") => ({ links: [{ text, href: "https://acme.example" + path }] });
+  for (const text of ["Sign in to listen", "View document", "Confirm email", "Download the file"]) {
+    assert.deepEqual(fresh(own(text)).unvouched, { sender: "acme.example", reason: "action" }, text);
+  }
+  assert.deepEqual(fresh(own("Open your account", "/login")).unvouched, { sender: "acme.example", reason: "action" });
+  assert.equal(fresh(own("Read the notes")).unvouched, undefined);
+  assert.equal(analyzeMessage(mail(own("Sign in to listen"))).unvouched, undefined);
+});
+
+test("a link elsewhere is named before an action link, and an action link before an attachment", () => {
+  const action = { text: "Sign in", href: "https://acme.example/start" };
+  assert.equal(fresh({ links: [action, link("pay.example")] }).unvouched.reason, "link");
+  assert.equal(fresh({ links: [action], attachments: ["report.pdf"] }).unvouched.reason, "action");
+});
+
+test("a sign-in link to a known brand's own site is no reason, and a newsletter's action links are none", () => {
+  const brand = { links: [{ text: "Log in", href: "https://www.paypal.com/signin" }] };
+  assert.equal(fresh(brand).unvouched, undefined);
+  const many = Array.from({ length: 9 }, (_, index) => ({
+    text: "Review item " + index,
+    href: "https://acme.example/item/" + index,
+  }));
+  assert.equal(fresh({ links: many }).unvouched, undefined);
+});
+
+test("a page anyone can publish counts as a link elsewhere, also on a known brand's host", () => {
+  const form = { text: "Complete the form", href: "https://docs.google.com/forms/d/e/1FAIpQLSexample/viewform" };
+  assert.deepEqual(fresh({ links: [form] }).unvouched, {
+    sender: "acme.example",
+    reason: "link",
+    site: "docs.google.com",
+    moreSites: 0,
+  });
+  assert.equal(fresh({ links: [link("docs.google.com")] }).unvouched, undefined);
+});
+
+test("a message that is mostly images is a reason, after links and attachments", () => {
+  const images = { count: 1, mostlyImages: true };
+  assert.deepEqual(fresh({ images, text: "Scan to keep access" }).unvouched, {
+    sender: "acme.example",
+    reason: "images",
+  });
+  assert.equal(fresh({ images, attachments: ["report.pdf"] }).unvouched.reason, "attachment");
+  assert.equal(fresh({ images: { count: 1, mostlyImages: false } }).unvouched, undefined);
+  assert.equal(analyzeMessage(mail({ images })).unvouched, undefined);
+});

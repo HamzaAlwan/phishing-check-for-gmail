@@ -523,7 +523,7 @@ export function analyzeMessage(
   const label = riskLabel(score, sensitivity);
   // A warning has stronger things to say, and a note more could fold one of its findings away.
   const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
-  const snapshot = { sender, links, attachments };
+  const snapshot = { sender, links, attachments, images };
   const unvouched =
     label === LABELS.safe && !trust
       ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog })

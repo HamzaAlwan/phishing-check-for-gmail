@@ -2822,7 +2822,7 @@
     const name = lastSegment(url);
     const file = linkFileKind(name);
     if (!file) return null;
-    const labelled = documentLabel.test(withoutAccents(text)) || file.kind !== "page" && downloadCue(text);
+    const labelled = presentsDocument(text) || file.kind !== "page" && downloadCue(text);
     if (labelled) return { code: "link-file-disguised", name, ...file };
     return file.kind === "program" ? { code: "link-file-download", name, ...file } : null;
   }
@@ -2840,7 +2840,7 @@
       ...options?.explainMismatch && result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) },
       signIn: Boolean(url && hasSignInCue(text, url)),
       download: downloadCue(text),
-      asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text))),
+      asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text) || presentsDocument(text))),
       isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog))
     };
   }
@@ -2853,6 +2853,7 @@
   var withoutAccents = (text) => text.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "");
   var downloadCue = (text) => /\b(?:download|open (?:the |your )?(?:attachment|document|file))\b/iu.test(text) || downloadI18n.test(withoutAccents(text));
   var documentLabel = /(?<![\p{L}\p{N}])(?:invoices?|statements?|receipts?|contracts?|agreements?|payslips?|pay slips?|remittances?|voicemails?|voice messages?|fax(?:es)?|scan(?:ned)?|pdf|documents?|attachments?|files?|purchase orders?|quotes?|quotations?|proposals?|rechnung(?:en)?|dokument(?:e|y)?|beleg|vertrag|facture|factura|fatura|fattura|faktur[ay]|documento|contrat|contrato|contratto|doklad|smlouv[ay]|priloh[ay])(?![\p{L}\p{N}])/iu;
+  var presentsDocument = (text) => documentLabel.test(withoutAccents(text));
   function hasSignInCue(text, url) {
     return /\b(?:sign[\s-]*in|log[\s-]*in|verify (?:your |my )?account|reset (?:your |my )?password|(?:keep|update|change|verify|confirm|validate) (?:your |my )?(?:password|account|mailbox))\b/iu.test(
       text
@@ -4430,6 +4431,124 @@
     return findings;
   }
 
+  // src/detection/click-risk.js
+  var GATES = {
+    mismatch: "link-domain-mismatch",
+    lookalike: "link-lookalike",
+    ip: "link-ip-address",
+    signin: "link-unrelated-login",
+    mixedScript: "link-mixed-script",
+    download: "link-file-download",
+    disguised: "link-file-disguised"
+  };
+  function ownedByAnyBrand(organization, brands) {
+    return brands.some(
+      ({ domains, signInDomains = [] }) => domains.includes(organization) || signInDomains.includes(organization)
+    );
+  }
+  function isActionFromNewSender(info, brands) {
+    if (!info.asksToAct && !info.file) return false;
+    return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
+  }
+  function linkWarning(link, result, { catalog = defaultCatalog, senderAddress } = {}) {
+    if (!isChecked(result)) return null;
+    const present = new Set((result.findings ?? []).filter(({ points }) => points > 0).map(({ code }) => code));
+    const hasStrongFinding = Object.values(GATES).some((code) => present.has(code));
+    if (!hasStrongFinding && !result.unvouched) return null;
+    const senderOrganization = senderDomain(senderAddress)?.organization;
+    const info = inspectLink(link, catalog, { senderOrganization });
+    if (info.kind !== "checked" || !info.destination) return null;
+    const destination = info.destination.host;
+    const registrable = info.destination.isIp ? destination : info.destination.organization;
+    const clean2 = String(link.text ?? "").replace(/\s+/gu, " ").trim();
+    const text = clean2.length > 80 ? clean2.slice(0, 79).trimEnd() + "…" : clean2;
+    const brands = catalog.brands ?? [];
+    const via = info.forwards?.redirect;
+    const note = (reason) => via ? `${reason} It starts on ${via.name}’s redirect page (${via.host}), which forwards there.` : reason;
+    if (present.has(GATES.mismatch) && info.mismatch && info.tracker?.decoded !== false) {
+      const shown = info.shown.map(({ host }) => host).join(", ");
+      return {
+        kind: "mismatch",
+        text,
+        shown,
+        destination,
+        registrable,
+        reason: note(`The link text shows ${shown}, but the link goes to ${destination}.`)
+      };
+    }
+    const imitated = lookalikeTarget(result.findings, destination);
+    if (imitated) {
+      return {
+        kind: "lookalike",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(`The link goes to ${destination}, which looks like ${imitated} but isn’t one of its domains.`)
+      };
+    }
+    const mixed = present.has(GATES.mixedScript) && info.destination.organization !== senderOrganization && mixedScript(info.destination);
+    if (mixed) {
+      return {
+        kind: "mixed-script",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(
+          `The link goes to ${unicodeHost(destination)}, whose name uses letters from another alphabet that look like Latin ones, so it can pass for a different name.`
+        )
+      };
+    }
+    if (info.file && present.has(info.file.code)) {
+      return {
+        kind: "download",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(
+          info.file.kind === "page" ? `This link opens ${info.file.name}, a web page presented as a document. A page like this can ask for your password.` : `This link downloads ${info.file.name}, a type of file that can run a program on your computer.`
+        )
+      };
+    }
+    if (present.has(GATES.ip) && info.destination.isIp) {
+      return {
+        kind: "ip",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(`The link goes to the numeric address ${destination} instead of a named website.`)
+      };
+    }
+    if (present.has(GATES.signin) && info.signIn && !ownedByAnyBrand(info.destination.organization, brands)) {
+      return {
+        kind: "signin",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(
+          `This sign-in link goes to ${destination}, which isn’t a site of the organization the email claims to be from.`
+        )
+      };
+    }
+    if (result.unvouched && isActionFromNewSender(info, brands)) {
+      return {
+        kind: "new-sender",
+        text,
+        shown: null,
+        destination,
+        registrable,
+        reason: note(
+          `This is the first message from ${result.unvouched.sender}, and this link asks you to sign in, pay or download something at ${destination}.`
+        )
+      };
+    }
+    return null;
+  }
+
   // src/detection/unvouched.js
   var MAX_WEB_LINKS = 8;
   var isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
@@ -4441,15 +4560,27 @@
     if (address2 === ownAddress.trim().toLowerCase()) return true;
     return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
   }
-  function sitesElsewhere({ links, domain, catalog }) {
-    if (!Array.isArray(links) || links.filter(isWebLink).length > MAX_WEB_LINKS) return [];
-    const destinations = unrelatedDestinations(links.filter(isWebLink), catalog, [domain.organization]);
-    return [...new Set(destinations.map(({ organization }) => organization))];
+  function sitesElsewhere({ webLinks, inspected, domain, catalog }) {
+    const organizations = unrelatedDestinations(webLinks, catalog, [domain.organization]).map(
+      ({ organization }) => organization
+    );
+    const published = inspected.filter(({ isPublishedPage, destination }) => isPublishedPage && !organizations.includes(destination.organization)).map(({ destination }) => destination.host);
+    return [.../* @__PURE__ */ new Set([...organizations, ...published])];
   }
-  function reasonToAct({ links, attachments, score, domain, catalog }) {
-    const [site, ...more] = sitesElsewhere({ links, domain, catalog });
+  function linkReason({ links, domain, catalog }) {
+    const webLinks = Array.isArray(links) ? links.filter(isWebLink) : [];
+    if (webLinks.length === 0 || webLinks.length > MAX_WEB_LINKS) return null;
+    const inspected = webLinks.map((link) => inspectLink(link, catalog, { senderOrganization: domain.organization })).filter(({ kind, destination }) => kind === "checked" && destination);
+    const [site, ...more] = sitesElsewhere({ webLinks, inspected, domain, catalog });
     if (site) return { reason: "link", site, moreSites: more.length };
+    return inspected.some((info) => isActionFromNewSender(info, catalog.brands ?? [])) ? { reason: "action" } : null;
+  }
+  function reasonToAct({ snapshot, score, domain, catalog }) {
+    const { links, attachments, images } = snapshot;
+    const link = linkReason({ links, domain, catalog });
+    if (link) return link;
     if (attachments?.length > 0) return { reason: "attachment" };
+    if (images?.mostlyImages) return { reason: "images" };
     return score > 0 ? { reason: "weak" } : null;
   }
   function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
@@ -4458,8 +4589,7 @@
     const isFree = isFreeMail(domain, catalog);
     const isNew = isFree ? firstAddress : firstContact;
     if (!isNew || isOwnSender({ address: address2, domain, ownAddress, catalog })) return null;
-    const { links, attachments } = snapshot;
-    const reason = reasonToAct({ links, attachments, score, domain, catalog });
+    const reason = reasonToAct({ snapshot, score, domain, catalog });
     return reason && { sender: isFree ? address2 : domain.organization, ...reason };
   }
 
@@ -4836,7 +4966,7 @@
     );
     const label = riskLabel(score, sensitivity);
     const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
-    const snapshot = { sender, links, attachments };
+    const snapshot = { sender, links, attachments, images };
     const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
       status: STATUS.checked,
@@ -5463,9 +5593,14 @@
   }
   var NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
   var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  var UNVOUCHED_REASONS = {
+    action: "a link that asks you to sign in or open something",
+    attachment: "an attachment",
+    images: "its text inside images",
+    weak: "a weak warning sign"
+  };
   function unvouchedReason({ reason, site, moreSites }) {
-    if (reason === "attachment") return "an attachment";
-    if (reason === "weak") return "a weak warning sign";
+    if (UNVOUCHED_REASONS[reason]) return UNVOUCHED_REASONS[reason];
     return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
   }
   function presentUnvouched(unvouched) {
@@ -7163,124 +7298,6 @@
     if (type === "pagehide") return connected ? "disconnect" : "none";
     if (type === "pageshow") return connected ? "none" : "connect";
     return "none";
-  }
-
-  // src/detection/click-risk.js
-  var GATES = {
-    mismatch: "link-domain-mismatch",
-    lookalike: "link-lookalike",
-    ip: "link-ip-address",
-    signin: "link-unrelated-login",
-    mixedScript: "link-mixed-script",
-    download: "link-file-download",
-    disguised: "link-file-disguised"
-  };
-  function ownedByAnyBrand(organization, brands) {
-    return brands.some(
-      ({ domains, signInDomains = [] }) => domains.includes(organization) || signInDomains.includes(organization)
-    );
-  }
-  function isActionFromNewSender(info, brands) {
-    if (!info.asksToAct && !info.file) return false;
-    return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
-  }
-  function linkWarning(link, result, { catalog = defaultCatalog, senderAddress } = {}) {
-    if (!isChecked(result)) return null;
-    const present = new Set((result.findings ?? []).filter(({ points }) => points > 0).map(({ code }) => code));
-    const hasStrongFinding = Object.values(GATES).some((code) => present.has(code));
-    if (!hasStrongFinding && !result.unvouched) return null;
-    const senderOrganization = senderDomain(senderAddress)?.organization;
-    const info = inspectLink(link, catalog, { senderOrganization });
-    if (info.kind !== "checked" || !info.destination) return null;
-    const destination = info.destination.host;
-    const registrable = info.destination.isIp ? destination : info.destination.organization;
-    const clean2 = String(link.text ?? "").replace(/\s+/gu, " ").trim();
-    const text = clean2.length > 80 ? clean2.slice(0, 79).trimEnd() + "…" : clean2;
-    const brands = catalog.brands ?? [];
-    const via = info.forwards?.redirect;
-    const note = (reason) => via ? `${reason} It starts on ${via.name}’s redirect page (${via.host}), which forwards there.` : reason;
-    if (present.has(GATES.mismatch) && info.mismatch && info.tracker?.decoded !== false) {
-      const shown = info.shown.map(({ host }) => host).join(", ");
-      return {
-        kind: "mismatch",
-        text,
-        shown,
-        destination,
-        registrable,
-        reason: note(`The link text shows ${shown}, but the link goes to ${destination}.`)
-      };
-    }
-    const imitated = lookalikeTarget(result.findings, destination);
-    if (imitated) {
-      return {
-        kind: "lookalike",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(`The link goes to ${destination}, which looks like ${imitated} but isn’t one of its domains.`)
-      };
-    }
-    const mixed = present.has(GATES.mixedScript) && info.destination.organization !== senderOrganization && mixedScript(info.destination);
-    if (mixed) {
-      return {
-        kind: "mixed-script",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(
-          `The link goes to ${unicodeHost(destination)}, whose name uses letters from another alphabet that look like Latin ones, so it can pass for a different name.`
-        )
-      };
-    }
-    if (info.file && present.has(info.file.code)) {
-      return {
-        kind: "download",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(
-          info.file.kind === "page" ? `This link opens ${info.file.name}, a web page presented as a document. A page like this can ask for your password.` : `This link downloads ${info.file.name}, a type of file that can run a program on your computer.`
-        )
-      };
-    }
-    if (present.has(GATES.ip) && info.destination.isIp) {
-      return {
-        kind: "ip",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(`The link goes to the numeric address ${destination} instead of a named website.`)
-      };
-    }
-    if (present.has(GATES.signin) && info.signIn && !ownedByAnyBrand(info.destination.organization, brands)) {
-      return {
-        kind: "signin",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(
-          `This sign-in link goes to ${destination}, which isn’t a site of the organization the email claims to be from.`
-        )
-      };
-    }
-    if (result.unvouched && isActionFromNewSender(info, brands)) {
-      return {
-        kind: "new-sender",
-        text,
-        shown: null,
-        destination,
-        registrable,
-        reason: note(
-          `This is the first message from ${result.unvouched.sender}, and this link asks you to sign in, pay or download something at ${destination}.`
-        )
-      };
-    }
-    return null;
   }
 
   // src/ui/link-guard.js
