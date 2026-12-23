@@ -97,29 +97,33 @@ test("a rescore that keeps the label replays no animation; a label change plays 
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
+      await banner.locator(".gpc-label", { hasText: "Suspicious" }).waitFor();
+      await banner.locator(".gpc-summary-score", { hasText: "25 / 100" }).waitFor();
       await settled(gmail);
       // A generic greeting adds 3 points: the report repaints, the label stays.
       await gmail.locator(".a3s").evaluate((body) => {
-        body.textContent = "Dear customer, read the guide.";
+        body.innerHTML = 'Dear customer, read the guide at <a href="https://different.example/login">shop.example</a>.';
       });
-      await banner.locator(".gpc-summary-score", { hasText: "3 / 100" }).waitFor();
+      await banner.locator(".gpc-summary-score", { hasText: "28 / 100" }).waitFor();
       assert.deepEqual(await bannerAnimations(gmail), []);
       await settled(gmail);
       await gmail.locator(".a3s").evaluate((body) => {
-        body.innerHTML = 'Read the guide at <a href="https://different.example/login">shop.example</a>.';
+        body.innerHTML =
+          "Your account will be suspended. Act within 24 hours. Please verify your password now. " +
+          '<a href="https://evil-site.example/login">paypal.com</a>';
       });
-      await banner.locator(".gpc-label", { hasText: "Suspicious" }).waitFor();
+      await banner.locator(".gpc-label", { hasText: "Likely phishing" }).waitFor();
       assert.ok((await bannerAnimations(gmail)).includes("gpc-settle"));
       await settled(gmail);
       // Repainting the same warning, for example after a header update, starts nothing.
       await gmail.locator(".a3s a").evaluate((link) => {
-        link.textContent = "shop.example ";
+        link.textContent = "paypal.com ";
       });
       await gmail.waitForTimeout(150);
       assert.deepEqual(await bannerAnimations(gmail), []);
     },
-    thread,
+    // A warning from the start: a quiet message draws no banner to animate.
+    thread.replace("https://support.shop.example/help", "https://different.example/login"),
     { mode: "automatic" },
   );
 });
