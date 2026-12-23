@@ -113,7 +113,7 @@ test("a low-risk banner with details offers Report a miss", async () => {
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.locator(".gpc-label", { hasText: "Low risk in available checks" }).waitFor();
+      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
       await banner.getByRole("button", { name: "Details", exact: true }).click();
       await banner.getByRole("button", { name: "Missed something? Report a miss" }).waitFor();
     },

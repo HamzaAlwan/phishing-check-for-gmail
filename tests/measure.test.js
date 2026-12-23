@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { measure, formatReport } from "../scripts/measure.mjs";
+import { formatReport, measure, outcomeIfNew } from "../scripts/measure.mjs";
 
 const mail = (name, address, text, links = [], attachments = []) => ({
   sender: { name, address },
@@ -73,4 +73,20 @@ test("formatReport prints the per-rule table, the level totals and the unchecked
   assert.match(text, /sender-lookalike/u);
   assert.match(text, /standard: 1\/2 phish missed, 1\/2 legit flagged/u);
   assert.match(text, /oos \(outOfScope\): image only/u);
+});
+
+test("missed phish are counted by what they read when their senders are new, brands' own domains excepted", () => {
+  const link = [{ text: "Read the notes", href: "https://elsewhere.example/notes" }];
+  const outcome = (address, links = link) => outcomeIfNew(mail("Ann", address, "Hello there.", links), {});
+  assert.equal(outcome("ann@corp.example"), "unvouched");
+  assert.equal(outcome("ann@gmail.com"), "unvouched");
+  assert.equal(outcome("ann@corp.example", []), "quiet");
+  assert.equal(outcome("service@paypal.com"), "quiet");
+  assert.equal(outcome(""), "quiet");
+  const payment = mail("Ann", "ann@corp.example", "Please pay invoice 1042 as soon as possible.");
+  assert.equal(outcomeIfNew(payment, {}), "warned");
+  const linked = { ...entries[1], snapshot: { ...entries[1].snapshot, links: link } };
+  const report = measure([entries[1], linked]);
+  assert.deepEqual(report.levels.standard.ifNew, { warned: 0, unvouched: 1, quiet: 1 });
+  assert.match(formatReport(report), /are new: 0 warned, 1 “Can’t vouch for this sender”, 1 still quiet/u);
 });

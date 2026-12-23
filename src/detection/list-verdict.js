@@ -1,7 +1,7 @@
 // Message-list markers: the list shows only a sender's name and address, so only the sender identity
 // rules run, and a row is marked only for strong identity findings. Measured on the corpus, the two findings below
 // fired on no legitimate email; a row is marked only when the sender alone reaches Suspicious at Standard, so a brand
-// name on an unrelated domain (24 points, Low risk on its own) is not enough without a free mail address or a look-alike.
+// name on an unrelated domain (24 points, no warning on its own) is not enough without a free mail address or a look-alike.
 import { defaultCatalog } from "./catalog.js";
 import { checkSender } from "./sender.js";
 import { evaluateTrust } from "./trust.js";

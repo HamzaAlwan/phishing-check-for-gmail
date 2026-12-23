@@ -12,6 +12,8 @@ import { defaultCatalog } from "../src/detection/catalog.js";
 import { senderDomain } from "../src/detection/domains.js";
 import { inspectHeaders } from "../src/detection/headers.js";
 import { inspectLink } from "../src/detection/links.js";
+import { WARMUP_MS } from "../src/privacy/history.js";
+import { isFreeMail } from "../src/detection/unvouched.js";
 import { parseEml, recipientAddress, splitHeaders } from "./eml.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -275,6 +277,8 @@ export function createTally() {
     linkText: new Map(),
     otherDomain: new Map(),
     signing: new Map(),
+    // One { date, sender, isUnflagged, isUnvouched } per message, kept in memory only: `sender` can be an address.
+    contacts: [],
   };
 }
 
@@ -305,10 +309,36 @@ const describeFindings = (findings) => findings.map(({ code, points }) => `${cod
 
 // Analyses one prepared message at Standard and at High, with Gmail's own headers read, and adds it to the tally.
 // Returns false when the analysis itself fails; the caller counts that as unreadable.
+// How often an unflagged message would read "Can't vouch for this sender", had the extension been installed on the
+// first message's day and every message been opened, in date order. Nothing counts during the history's first two weeks.
+export function newSenderCounts(contacts) {
+  const ordered = [...contacts].sort((a, b) => a.date - b.date);
+  const countedFrom = (ordered[0]?.date ?? 0) + WARMUP_MS;
+  const seen = new Set();
+  let unflagged = 0;
+  let unvouched = 0;
+  for (const { date, sender, isUnflagged, isUnvouched } of ordered) {
+    const isNew = !seen.has(sender);
+    seen.add(sender);
+    if (date < countedFrom || !isUnflagged) continue;
+    unflagged++;
+    if (isNew && isUnvouched) unvouched++;
+  }
+  return { unflagged, unvouched };
+}
+
+function formatNewSenders(contacts) {
+  const { unflagged, unvouched } = newSenderCounts(contacts);
+  const percent = unflagged ? ((100 * unvouched) / unflagged).toFixed(1) : "0.0";
+  return `Can’t vouch for this sender: ${unvouched} of ${unflagged} unflagged messages (${percent}%), after two weeks of history.`;
+}
+
 export function measureMessage(tally, message, { own = [], catalog = defaultCatalog } = {}) {
   const { snapshot, headerSource, group, date, domain } = message;
+  const isFree = isFreeMail({ organization: domain }, catalog);
   let standard;
   let high;
+  let asNew;
   let headers;
   try {
     headers = inspectHeaders(headerSource, { address: snapshot.sender.address }, { fromGmail: true }).headers;
@@ -316,6 +346,12 @@ export function measureMessage(tally, message, { own = [], catalog = defaultCata
     const options = { headers, ownAddress, allowlist: [], catalog };
     standard = analyzeMessage(snapshot, { ...options, sensitivity: "standard" });
     high = analyzeMessage(snapshot, { ...options, sensitivity: "high" });
+    asNew = analyzeMessage(snapshot, {
+      ...options,
+      sensitivity: "standard",
+      firstContact: !isFree,
+      firstAddress: isFree,
+    });
   } catch {
     return false;
   }
@@ -324,6 +360,12 @@ export function measureMessage(tally, message, { own = [], catalog = defaultCata
   tally.lastDate = Math.max(tally.lastDate, date);
   const flaggedStandard = FLAGGED.has(standard.label);
   const flaggedHigh = FLAGGED.has(high.label);
+  tally.contacts.push({
+    date,
+    sender: isFree ? snapshot.sender.address.trim().toLowerCase() : domain,
+    isUnflagged: !flaggedStandard,
+    isUnvouched: Boolean(asNew.unvouched),
+  });
   const counts = row(tally.groups, group, () => ({ messages: 0, standard: 0, high: 0, likely: 0 }));
   counts.messages++;
   if (flaggedStandard) counts.standard++;
@@ -439,6 +481,10 @@ export function formatMailboxReport(tally, { since, generated = new Date() } = {
         return [group, messages, standard, high, likely];
       }),
     ),
+    "",
+    "## New senders",
+    "",
+    formatNewSenders(tally.contacts),
     "",
     "## Rules per group",
     "",
@@ -564,6 +610,7 @@ export function formatSummary(tally, out) {
   return [
     `Measured ${tally.measured} messages from ${tally.files.length} file(s); skipped ${skipped}.`,
     `Flagged at Standard: ${tally.flagged.standardCount} (${likely} Likely phishing); at High: ${flaggedHigh}.`,
+    formatNewSenders(tally.contacts),
     `Report: ${out}`,
   ].join("\n");
 }

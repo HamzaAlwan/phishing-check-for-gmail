@@ -29,8 +29,8 @@ test("a look-alike reply in a three-message thread is flagged and a genuine seco
         await banners.nth(2).textContent(),
         /northwlnd\.com resembles northwind\.com, which an earlier message in this conversation came from/u,
       );
-      assert.equal(await banners.nth(0).locator(".gpc-label").textContent(), "Low risk in available checks");
-      assert.equal(await banners.nth(1).locator(".gpc-label").textContent(), "Low risk in available checks");
+      assert.equal(await banners.nth(0).locator(".gpc-label").textContent(), "No strong warning signs");
+      assert.equal(await banners.nth(1).locator(".gpc-label").textContent(), "No strong warning signs");
       assert.doesNotMatch(await banners.nth(1).textContent(), /resembles/u);
       assert.deepEqual(unexpected, []);
     },
@@ -43,13 +43,13 @@ test("a message is rescored when an earlier participant appears in the thread", 
   await withFixture(
     async ({ gmail }) => {
       const banners = gmail.locator(".gpc-banner");
-      await banners.nth(0).locator(".gpc-label").getByText("Low risk in available checks", { exact: true }).waitFor();
+      await banners.nth(0).locator(".gpc-label").getByText("No strong warning signs", { exact: true }).waitFor();
       await gmail.evaluate(
         (html) => document.querySelector("article").insertAdjacentHTML("beforebegin", html),
         message("t0", "Anna Berg", "anna@northwind.com", "Here is invoice 4471 for March."),
       );
       await banners.nth(1).locator(".gpc-label").getByText("Suspicious", { exact: true }).waitFor();
-      assert.equal(await banners.nth(0).locator(".gpc-label").textContent(), "Low risk in available checks");
+      assert.equal(await banners.nth(0).locator(".gpc-label").textContent(), "No strong warning signs");
     },
     thread.replace(
       /<article[\s\S]*<\/article>/u,

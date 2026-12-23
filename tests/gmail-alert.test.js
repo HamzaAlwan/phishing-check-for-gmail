@@ -35,7 +35,7 @@ const mail = (gmailAlert, extra = {}) => ({
 });
 const codes = (result) => result.findings.map(({ code }) => code);
 
-test("the spam notice is a 0-point note that quotes Gmail's heading and leaves the result low risk", () => {
+test("the spam notice is a 0-point note that quotes Gmail's heading and leaves the result unflagged", () => {
   const result = analyzeMessage(mail(SPAM));
   assert.equal(result.label, "Safe");
   assert.equal(result.score, 0);
@@ -89,7 +89,7 @@ test("no box means no finding; a box without text still gives the note", () => {
   ]);
 });
 
-test("a trusted sender keeps no discount once Gmail warns, so the danger result never shows as low risk", () => {
+test("a trusted sender keeps no discount once Gmail warns, so the danger result is never shown without a warning", () => {
   const options = { allowlist: ["acme-shop.example"] };
   const result = analyzeMessage(mail(SCAM, { text: "Dear customer, our sale starts Friday." }), options);
   assert.equal(result.trust.discount, 0);
@@ -123,7 +123,7 @@ test("both codes show under Sender with their own explanation; the danger findin
     ["avoid", "verify", "report"],
   );
   const spam = presentResult(analyzeMessage(mail(SPAM)));
-  assert.equal(spam.displayLabel, "Low risk in available checks");
+  assert.equal(spam.displayLabel, "No strong warning signs");
   assert.deepEqual(
     spam.groups.find(({ id }) => id === "sender").items.map(({ code }) => code),
     ["gmail-alert"],

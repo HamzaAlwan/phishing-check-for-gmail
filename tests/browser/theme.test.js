@@ -77,7 +77,7 @@ test("a dark banner keeps a different color for each risk", async () => {
     await darken(gmail);
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
     await gmail.waitForFunction(() => document.querySelector(".gpc-banner")?.dataset.gpcTheme === "dark");
-    await showsLabel(gmail, "Low risk in available checks");
+    await showsLabel(gmail, "No strong warning signs");
     const safe = await labelColor(gmail);
     await gmail.locator(".a3s a").evaluate((link) => {
       link.href = "https://different.example/login";

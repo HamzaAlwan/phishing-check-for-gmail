@@ -16,6 +16,7 @@ import {
   formatSummary,
   groupOf,
   measureStream,
+  newSenderCounts,
   parseOptions,
   prepareMessage,
   readMbox,
@@ -380,6 +381,7 @@ test("2.16: the report has every section in order, with question 3's Spam ratio 
   assert.deepEqual(headings, [
     "# Rules measured on your own mail (ROADMAP 2.16)",
     "## Flags per group",
+    "## New senders",
     "## Rules per group",
     "## Flagged messages",
     "### Flagged at Standard: 2",
@@ -409,7 +411,7 @@ test("2.16: the report has every section in order, with question 3's Spam ratio 
   assert.match(report, /\| `header-dmarc` \| 1 \| 100\.0% \| 0 \| 0\.0% \| only in Spam \|/u);
   assert.equal(
     formatSummary(tally, "/tmp/r.md"),
-    "Measured 5 messages from 1 file(s); skipped 2.\nFlagged at Standard: 2 (1 Likely phishing); at High: 3.\nReport: /tmp/r.md",
+    "Measured 5 messages from 1 file(s); skipped 2.\nFlagged at Standard: 2 (1 Likely phishing); at High: 3.\nCan’t vouch for this sender: 0 of 0 unflagged messages (0.0%), after two weeks of history.\nReport: /tmp/r.md",
   );
 });
 
@@ -457,7 +459,29 @@ test("2.16: no subject, name, address, link path, own label or body text reaches
 const run = promisify(execFile);
 const command = new URL("../scripts/measure-mailbox.mjs", import.meta.url).pathname;
 
-test("2.16: the command reads .mbox files from disk, writes the report and prints three lines", async () => {
+test("new senders are counted in date order, after two weeks, once each and only on unflagged messages", () => {
+  const DAY = 86400000;
+  const contact = (day, sender, fields) => ({
+    date: day * DAY,
+    sender,
+    isUnflagged: true,
+    isUnvouched: true,
+    ...fields,
+  });
+  const contacts = [
+    contact(20, "a.example"),
+    contact(0, "a.example"),
+    contact(5, "early.example"),
+    contact(15, "b.example"),
+    contact(16, "b.example"),
+    contact(17, "flagged.example", { isUnflagged: false }),
+    contact(18, "plain.example", { isUnvouched: false }),
+  ];
+  assert.deepEqual(newSenderCounts(contacts), { unflagged: 4, unvouched: 1 });
+  assert.deepEqual(newSenderCounts([]), { unflagged: 0, unvouched: 0 });
+});
+
+test("2.16: the command reads .mbox files from disk, writes the report and prints its summary", async () => {
   const folder = await mkdtemp(join(tmpdir(), "mailbox-"));
   try {
     const marker = "Zqxmarker";
@@ -470,6 +494,7 @@ test("2.16: the command reads .mbox files from disk, writes the report and print
     assert.deepEqual(stdout.trim().split("\n"), [
       "Measured 4 messages from 2 file(s); skipped 1.",
       "Flagged at Standard: 2 (1 Likely phishing); at High: 2.",
+      "Can’t vouch for this sender: 0 of 0 unflagged messages (0.0%), after two weeks of history.",
       `Report: ${out}`,
     ]);
     const report = await readFile(out, "utf8");

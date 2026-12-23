@@ -199,14 +199,14 @@ const STAYS_LOW = [
 ];
 
 for (const [name, snapshot] of STAYS_LOW) {
-  test(`stays low risk at Standard: ${name}`, () => {
+  test(`stays unflagged at Standard: ${name}`, () => {
     const result = run(snapshot);
     assert.equal(result.label, "Safe", `${result.score} ${codes(result).join()}`);
     assert.ok(!codes(result).includes("combo-mailbox-notice"), codes(result).join());
   });
 }
 
-test("Gmail, Outlook and iCloud storage-full notices from their own domains stay low risk", () => {
+test("Gmail, Outlook and iCloud storage-full notices from their own domains stay unflagged", () => {
   const cases = [
     [
       "me@gmail.com",

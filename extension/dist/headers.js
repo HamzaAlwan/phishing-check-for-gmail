@@ -6,6 +6,7 @@
     likely: "Likely phishing",
     unable: "Unable to check"
   };
+  var UNVOUCHED_LABEL = "Can’t vouch for this sender";
 
   // src/ai/address.js
   var TRANSPORTS = { thisComputer: "this-computer", https: "https", plainHttp: "plain-http" };
@@ -946,6 +947,10 @@
     hardfail: "Hard fail",
     unavailable: "Unavailable"
   };
+  var COUNT_NAMES = {
+    [LABELS.safe]: () => "with no strong warning signs",
+    [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
+  };
 
   // src/ui/report.js
   function element(document2, tag, { className, text } = {}) {
@@ -1077,7 +1082,11 @@
     return { name: "connecting", senderName: "" };
   }
   var SEVERITY = { [LABELS.likely]: 2, [LABELS.suspicious]: 1 };
-  var SHORT_LABELS = { [LABELS.safe]: "Low risk", [LABELS.unable]: "Unable to check" };
+  var SHORT_LABELS = {
+    [LABELS.safe]: "No strong signs",
+    [UNVOUCHED_LABEL]: "New sender",
+    [LABELS.unable]: "Unable to check"
+  };
   var STAGE_TEXT = {
     looking: POPUP_COPY.looking,
     idle: POPUP_COPY.idle,

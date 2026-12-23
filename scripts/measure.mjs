@@ -8,11 +8,28 @@ import { inspectHeaders } from "../src/detection/headers.js";
 import { parseEml, recipientAddress, splitMbox } from "./eml.mjs";
 import { readExportedNotes } from "../src/session/notes.js";
 import { analyzeMessage } from "../src/detection/analyze.js";
+import { defaultCatalog } from "../src/detection/catalog.js";
+import { senderDomain } from "../src/detection/domains.js";
+import { isFreeMail } from "../src/detection/unvouched.js";
 import { sensitivities } from "../src/settings.js";
 import { corpus, corpusOptions } from "../tests/fixtures/corpus.js";
 import { ACCEPTED_MISSES, TRANSFORMS, variants } from "../tests/fixtures/evasions.js";
 
 const unchecked = (expect) => (expect?.outOfScope ? "outOfScope" : expect?.arguable ? "arguable" : null);
+
+// What an unflagged message would read if its sender were new to the reader: "warned" (a new sender strengthens some
+// rules), "unvouched" ("Can't vouch for this sender") or "quiet". A sender on a brand's own domain is counted as known,
+// because readers hear from brands.
+export function outcomeIfNew(snapshot, options) {
+  const domain = senderDomain(snapshot.sender?.address);
+  if (!domain) return "quiet";
+  const catalog = options.catalog ?? defaultCatalog;
+  const isFree = isFreeMail(domain, catalog);
+  if (!isFree && catalog.brands.some(({ domains }) => domains.includes(domain.organization))) return "quiet";
+  const result = analyzeMessage(snapshot, { ...options, firstContact: !isFree, firstAddress: isFree });
+  if (result.label !== "Safe") return "warned";
+  return result.unvouched ? "unvouched" : "quiet";
+}
 
 export function measure(entries) {
   const levels = {};
@@ -31,7 +48,15 @@ export function measure(entries) {
     }));
   const scored = entries.filter((entry) => !unchecked(entry.expect));
   for (const level of Object.keys(sensitivities)) {
-    const totals = { phish: 0, legit: 0, misses: 0, falseAlarms: 0, missed: [], alarmed: [] };
+    const totals = {
+      phish: 0,
+      legit: 0,
+      misses: 0,
+      falseAlarms: 0,
+      missed: [],
+      alarmed: [],
+      ifNew: { warned: 0, unvouched: 0, quiet: 0 },
+    };
     for (const entry of scored) {
       const result = analyzeMessage(entry.snapshot, corpusOptions(entry, level));
       const flagged = result.label === "Suspicious" || result.label === "Likely phishing";
@@ -41,6 +66,7 @@ export function measure(entries) {
         if (!flagged) {
           totals.misses++;
           totals.missed.push(entry.id);
+          totals.ifNew[outcomeIfNew(entry.snapshot, corpusOptions(entry, level))]++;
         }
       } else {
         totals.legit++;
@@ -74,6 +100,9 @@ export function formatReport({ levels, rules, unchecked: skipped }) {
   for (const [level, totals] of Object.entries(levels)) {
     lines.push(
       `${level}: ${totals.misses}/${totals.phish} phish missed, ${totals.falseAlarms}/${totals.legit} legit flagged`,
+    );
+    lines.push(
+      `  if the senders of the missed phish are new: ${totals.ifNew.warned} warned, ${totals.ifNew.unvouched} “Can’t vouch for this sender”, ${totals.ifNew.quiet} still quiet`,
     );
     if (totals.missed.length) lines.push("  missed: " + totals.missed.join(", "));
     if (totals.alarmed.length) lines.push("  flagged legit: " + totals.alarmed.join(", "));

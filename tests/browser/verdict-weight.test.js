@@ -37,7 +37,7 @@ test("three banners in one thread differ in risk, tint, size and shape", async (
         const [low, suspicious, likely] = await readBanners(gmail);
         t.diagnostic(JSON.stringify({ dark, low, suspicious, likely }));
         assert.deepEqual([low.risk, suspicious.risk, likely.risk], ["safe", "suspicious", "likely-phishing"]);
-        assert.equal(low.text, "Low risk in available checks");
+        assert.equal(low.text, "No strong warning signs");
         assert.equal(low.fontSize, "12px", "a low-risk label stays as quiet as before");
         assert.equal(low.shape, "", "a low-risk label keeps the dot");
         assert.notEqual(low.dot, "none");

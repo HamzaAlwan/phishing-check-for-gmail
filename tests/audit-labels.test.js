@@ -30,7 +30,7 @@ test("no user-visible surface prints the internal label Safe", () => {
     badgeAppearance("suspicious").title,
   ];
   for (const text of surfaces) assert.doesNotMatch(text, rawSafe, text);
-  assert.match(itSummary(result), /Low risk in available checks/u);
+  assert.match(itSummary(result), /No strong warning signs/u);
   assert.match(view.authPrompt, /Authentication was not checked/u);
 });
 
@@ -47,7 +47,7 @@ test("image-only and hidden-text notes sit beside the low-risk label", () => {
       ...snapshot,
     });
     const view = presentResult(result);
-    assert.equal(view.displayLabel, "Low risk in available checks");
+    assert.equal(view.displayLabel, "No strong warning signs");
     assert.equal(view.coverageNote, note);
   }
 });

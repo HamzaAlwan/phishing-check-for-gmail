@@ -50,6 +50,12 @@ export function renderReport(container, result, options = {}) {
       element(document, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score }),
     );
   }
+  // First of the notes, and the first to give way: it takes only the space the others leave (report.css).
+  // Only in the banner: the popup shows the whole sentence right below.
+  if (view.unvouched && options.compact)
+    summary.append(
+      element(document, "span", { className: "gpc-summary-note gpc-unvouched-note", text: view.unvouched.note }),
+    );
   if (view.flaggedNote)
     summary.append(
       element(document, "span", { className: "gpc-link-coverage gpc-flagged-note", text: view.flaggedNote }),
@@ -92,6 +98,11 @@ export function renderReport(container, result, options = {}) {
 
   const privateText = (code, details) =>
     !privateDetails && code === "header-reply-to" ? ["The Reply-To address differs from the From address."] : details;
+  // The whole sentence again: the summary cuts it short on a narrow banner.
+  if (view.unvouched) {
+    const { note, advice } = view.unvouched;
+    extra.append(element(document, "p", { className: "gpc-unvouched-advice", text: `${note} ${advice}` }));
+  }
   // Why comes first: one sentence of reasons, built from the two strongest findings' own words. The reader should know
   // what is wrong before being told what to do about it; the steps follow, then the full list.
   if (view.why.length) {

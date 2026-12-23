@@ -30,7 +30,7 @@ test("checks that passed only for another domain are one sentence in the collaps
       .getByText("Authentication passed for sendservice.example, not for shop.example.", { exact: true })
       .waitFor();
     assert.equal(await banner.getAttribute("data-collapsed"), "true");
-    assert.equal(await banner.locator(".gpc-label").textContent(), "Low risk in available checks");
+    assert.equal(await banner.locator(".gpc-label").textContent(), "No strong warning signs");
     assert.equal(await summary.getByText("No matching rules.", { exact: true }).count(), 0);
 
     await banner.getByRole("button", { name: "Details", exact: true }).click();
@@ -45,6 +45,6 @@ test("checks that passed only for another domain are one sentence in the collaps
       .waitFor();
     assert.match(await block.locator(".gpc-why").first().textContent(), /“via”/u);
     assert.deepEqual(await block.locator(".gpc-auth-methods dd").allTextContents(), ["Pass", "Pass", "Unavailable"]);
-    assert.equal(await banner.locator(".gpc-label").textContent(), "Low risk in available checks");
+    assert.equal(await banner.locator(".gpc-label").textContent(), "No strong warning signs");
   });
 });

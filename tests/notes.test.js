@@ -31,7 +31,7 @@ test("notes are listed newest first with plain verdict text and skip invalid ent
     {
       date: date("2026-01-02T10:00:00Z"),
       verdict: "Missed phishing",
-      band: "Low risk in available checks",
+      band: "No strong warning signs",
       rules: "a, b",
     },
   ]);

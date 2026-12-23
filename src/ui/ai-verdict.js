@@ -2,7 +2,7 @@ import { EVIDENCE, VERDICTS } from "../session/review.js";
 import { element } from "./report.js";
 import { displayRiskLabel, RESULT_ACTIONS } from "./guidance.js";
 import { icon } from "./icons.js";
-import { LABELS } from "../settings.js";
+import { LABELS, UNVOUCHED_LABEL } from "../settings.js";
 
 export { ICONS, icon } from "./icons.js";
 
@@ -13,9 +13,11 @@ const AI_LOW_RISK_CAVEAT = "An opinion on the data it was sent, not a guarantee.
 const reviewTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function verdictView({ verdict, reason, evidence, localLabel }) {
-  const local = LOCAL[localLabel];
+  const local = LOCAL[localLabel] ?? (localLabel === UNVOUCHED_LABEL ? "unvouched" : undefined);
+  // "Can't vouch for this sender" says nothing about the message, so the AI's low risk neither matches nor contradicts it.
+  const isIncomparable = !local || (local === "unvouched" && verdict === "low-risk");
   const agreement =
-    verdict === "uncertain" || !local
+    verdict === "uncertain" || isIncomparable
       ? null
       : local === verdict
         ? { agrees: true, text: "Matches the local check" }

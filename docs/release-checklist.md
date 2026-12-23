@@ -20,7 +20,7 @@ The saved-page browser tests cannot see Google's changes to Gmail, so these run 
 - [x] `npm run smoke:live -- --account <test address>` passes on the test account ([set-up and fallback](development.md#the-script-npm-run-smokelive)).
 - [x] The by-eye steps of the [Live Gmail smoke checklist](development.md#live-gmail-smoke-checklist) pass.
 - [x] The [Manual Gmail verification checklist](development.md#manual-gmail-verification-checklist) passes.
-- [x] On a newsletter Gmail marks with “via” beside the sender, **Check headers** names the domain the checks passed for (**Authentication passed for …, not for …**) and the label stays **Low risk in available checks** (`header-other-domain`, 0 points; the domain is never sent to the AI).
+- [x] On a newsletter Gmail marks with “via” beside the sender, **Check headers** names the domain the checks passed for (**Authentication passed for …, not for …**) and the label stays **No strong warning signs** (`header-other-domain`, 0 points; the domain is never sent to the AI).
 - [x] If AI review changed in this release: the [Live AI test checklist](ai-second-opinion.md#live-ai-test-checklist) passes. **1.0.0: skipped for the cloud routes by the owner's decision.** The Local model route had live runs against Ollama and LM Studio (`tests/live/`); OpenRouter, OpenAI and Anthropic had no live run since the offered models changed.
 - [x] If the AI prompt, the offered models or the corpus changed in this release: the recordings in `tests/fixtures/ai-recordings/` were re-recorded with `npm run eval:ai -- ... --record` (billed) and `npm test` replays them with no changed answers. **1.0.0: re-recording skipped by the owner's decision;** `npm test` replays the existing recordings with no changed answers.
 
@@ -60,7 +60,7 @@ Answers for the Chrome Web Store "Privacy practices" tab, from what the code doe
 
 The store takes up to five screenshots at 1280 × 800. `node scripts/store-screenshots.mjs` makes eight of them in `docs/store/screenshots/`: the real extension, loaded in Chromium, on a plain unbranded mail page with fictional senders. Run it again after a change to anything the screenshots show. To make one, pass its name, for example `node scripts/store-screenshots.mjs 4-popup`.
 
-- [x] `1-low-risk`: an ordinary message with the collapsed banner reading **Low risk in available checks**.
+- [x] `1-low-risk`: an ordinary message with the collapsed banner reading **No strong warning signs**.
 - [x] `2-suspicious`: a **Suspicious** message with the banner open: reasons, What to do, and the score.
 - [x] `3-likely-link`: a **Likely phishing** message with a flagged link and the click warning (**Goes to …**, Cancel / Open anyway).
 - [x] `4-popup`: the toolbar popup over a thread of three checked messages.

@@ -26,7 +26,7 @@ test("repeatedly unreadable threads show that checks are not running, with diagn
       assert.equal(await banner.locator(".gpc-label").textContent(), "Not fully checked");
       assert.equal(await banner.getAttribute("data-risk"), "not-checked");
       assert.equal(await banner.getByText(/\d+ \/ 100/u).count(), 0);
-      assert.equal(await gmail.getByText("Low risk in available checks").count(), 0);
+      assert.equal(await gmail.getByText("No strong warning signs").count(), 0);
 
       await notice.getByRole("button", { name: "Copy diagnostics" }).click();
       const report = await notice.locator("pre").textContent();
@@ -63,7 +63,7 @@ test("repeatedly unreadable threads show that checks are not running, with diagn
         };
       });
       assert.equal(popupLabels.label, "Not fully checked");
-      assert.doesNotMatch(popupLabels.text, /Low risk in available checks|\d+ \/ 100/u);
+      assert.doesNotMatch(popupLabels.text, /No strong warning signs|\d+ \/ 100/u);
 
       // Once a thread can be read again, the notice goes away.
       await gmail.evaluate(() => {
@@ -86,7 +86,7 @@ test("a readable thread on a real thread route never shows the notice", async ()
       await gmail.evaluate((hash) => {
         location.hash = hash;
       }, route("D"));
-      await gmail.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await gmail.getByText("No strong warning signs", { exact: true }).waitFor();
       await wait(11_000);
       await gmail.evaluate((hash) => {
         location.hash = hash;

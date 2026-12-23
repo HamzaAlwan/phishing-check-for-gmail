@@ -99,7 +99,7 @@ test("the result table lists every check, then each failure with what was expect
     {
       name: "Plain: label",
       status: "fail",
-      expected: "Low risk in available checks",
+      expected: "No strong warning signs",
       found: "Not fully checked",
       notes: "At failure: /mail/u/0/: Not fully checked",
     },
@@ -116,7 +116,7 @@ test("the result table lists every check, then each failure with what was expect
       "1 passed, 1 failed, 1 skipped.",
       "",
       "FAILED: Plain: label",
-      "  Expected: Low risk in available checks",
+      "  Expected: No strong warning signs",
       "  Found: Not fully checked",
       "  At failure: /mail/u/0/: Not fully checked",
     ].join("\n"),

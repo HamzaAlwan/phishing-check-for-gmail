@@ -12,7 +12,7 @@ test("the thread summary names itself, uses the design tokens, and each count le
       await rollup.getByRole("button", { name: "1 likely phishing" }).waitFor();
       assert.equal(
         await rollup.textContent(),
-        "Phishing check · 3 messages: 1 likely phishing 1 suspicious 1 low risk",
+        "Phishing check · 3 messages: 1 likely phishing 1 suspicious 1 with no strong warning signs",
       );
       const style = await rollup.evaluate((node) => ({
         font: getComputedStyle(node).fontFamily,
@@ -130,8 +130,11 @@ test("a check that throws for one message shows Unable to check there, leaves th
       await rollup.waitFor();
       await gmail.waitForFunction(() => document.querySelectorAll(".gpc-banner .gpc-label").length === 2);
       const labels = await gmail.locator(".gpc-banner .gpc-label").allTextContents();
-      assert.deepEqual(labels, ["Unable to check", "Low risk in available checks"]);
-      assert.equal(await rollup.textContent(), "Phishing check · 2 messages: 1 unable to check 1 low risk");
+      assert.deepEqual(labels, ["Unable to check", "No strong warning signs"]);
+      assert.equal(
+        await rollup.textContent(),
+        "Phishing check · 2 messages: 1 unable to check 1 with no strong warning signs",
+      );
 
       // Copy diagnostics is offered once two threads in a row cannot be read (session/health.js), so the sender is
       // made unreadable and two thread routes are opened, the first after the load grace. Each route checks the
@@ -179,7 +182,7 @@ test("a failing message that gains its Gmail id is counted once in Copy diagnost
       await gmail.waitForFunction(() => document.querySelectorAll(".gpc-banner .gpc-label").length === 2);
       assert.deepEqual(await gmail.locator(".gpc-banner .gpc-label").allTextContents(), [
         "Unable to check",
-        "Low risk in available checks",
+        "No strong warning signs",
       ]);
       // Gmail sets the id: the banner is replaced and the message checked again, still failing.
       const first = await gmail.locator(".gpc-banner").first().elementHandle();
@@ -190,7 +193,7 @@ test("a failing message that gains its Gmail id is counted once in Copy diagnost
       await gmail.waitForFunction(
         () =>
           Array.from(document.querySelectorAll(".gpc-banner .gpc-label"), (label) => label.textContent).join("|") ===
-          "Unable to check|Low risk in available checks",
+          "Unable to check|No strong warning signs",
       );
       await gmail.evaluate(() => {
         for (const sender of document.querySelectorAll(".gD")) sender.className = "gX";

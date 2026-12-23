@@ -232,7 +232,10 @@ test("unrelated layout changes leave the thread rollup quiet and theme preferenc
   await withFixture(
     async ({ gmail }) => {
       await gmail.locator(".gpc-rollup").waitFor();
-      assert.equal(await gmail.locator(".gpc-rollup").textContent(), "Phishing check · 2 messages: 2 low risk");
+      assert.equal(
+        await gmail.locator(".gpc-rollup").textContent(),
+        "Phishing check · 2 messages: 2 with no strong warning signs",
+      );
       const writes = await gmail.evaluate(async () => {
         let count = 0;
         const rollup = document.querySelector(".gpc-rollup");
@@ -263,7 +266,10 @@ test("narrow Settings practice updates its sample verdicts and the forced-color 
     assert.equal(await page.locator("#practice-results .gpc-label").filter({ hasText: "Suspicious" }).count(), 2);
     await page.getByLabel("Sensitivity").selectOption("high");
     await page.getByText("4 samples checked using High sensitivity.").waitFor();
-    assert.equal(await page.locator("#practice-results .gpc-label").filter({ hasText: "Low risk" }).count(), 1);
+    assert.equal(
+      await page.locator("#practice-results .gpc-label").filter({ hasText: "No strong warning signs" }).count(),
+      1,
+    );
     await page.emulateMedia({ forcedColors: "active" });
     const styles = await page
       .locator("#practice-results .gpc-scale-track")

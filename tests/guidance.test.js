@@ -39,7 +39,7 @@ const suspicious = {
 test("a low-risk result qualifies the verdict and starts collapsed", () => {
   const view = presentResult(safe, { sensitivity: "standard" });
   assert.equal(view.label, "Safe");
-  assert.equal(view.displayLabel, "Low risk in available checks");
+  assert.equal(view.displayLabel, "No strong warning signs");
   assert.equal(view.collapsed, true);
   assert.equal(view.expandable, true);
   assert.equal(view.authPrompt, "Authentication was not checked.");
@@ -172,7 +172,7 @@ test("known results are stated in the summary, naming only the checks that did n
 
 test("the thread rollup and toolbar badge use labels only", () => {
   assert.equal(threadRollup(["Safe"]), "");
-  assert.equal(threadRollup(["Safe", "Safe", "Suspicious"]), "1 suspicious, 2 low risk");
+  assert.equal(threadRollup(["Safe", "Safe", "Suspicious"]), "1 suspicious, 2 with no strong warning signs");
   assert.equal(threadRollup(["Not checked", "Likely phishing"]), "1 likely phishing, 1 not checked");
   assert.deepEqual(badgeFor(["Safe", "Suspicious"]), { level: "suspicious" });
   assert.deepEqual(badgeFor(["Likely phishing"]), { level: "likely" });
@@ -189,7 +189,7 @@ test("the IT summary keeps rule codes and drops finding text", () => {
 });
 
 test("sensitivity examples name the 15-point IP link", () => {
-  assert.match(sensitivityExample("standard"), /stays low risk/u);
+  assert.match(sensitivityExample("standard"), /stays below a warning/u);
   assert.match(sensitivityExample("high"), /Suspicious/u);
 });
 
@@ -379,8 +379,11 @@ test("a low result without the sender address, or while checks are not running, 
     assert.equal(view.collapsed, true);
     assert.equal(presentedLabel(result, options), "Unable to check");
   }
-  assert.equal(threadRollup([presentedLabel(noSender), presentedLabel(safe)]), "1 unable to check, 1 low risk");
-  assert.equal(presentResult(safe).displayLabel, "Low risk in available checks");
+  assert.equal(
+    threadRollup([presentedLabel(noSender), presentedLabel(safe)]),
+    "1 unable to check, 1 with no strong warning signs",
+  );
+  assert.equal(presentResult(safe).displayLabel, "No strong warning signs");
   // A warning keeps its warning.
   const warned = { ...suspicious, coverage: ["Sender address unavailable."] };
   assert.equal(presentResult(warned, { healthBroken: true }).displayLabel, "Suspicious");
@@ -440,9 +443,9 @@ test("checks that passed only for another organisation's domain are named in the
     assert.equal(shown.authPromptRepeatsRow, false);
   }
   assert.equal(view(methods("pass", "pass", "none"), suspicious).authPrompt, sentence);
-  // A zero-point fact: the label stays low risk, collapsed, with a Details button, and it gives no advice.
+  // A zero-point fact: the label stays quiet, collapsed, with a Details button, and it gives no advice.
   const quiet = view(methods("pass", "pass", "unavailable"));
-  assert.equal(quiet.displayLabel, "Low risk in available checks");
+  assert.equal(quiet.displayLabel, "No strong warning signs");
   assert.equal(quiet.collapsed, true);
   assert.equal(quiet.expandable, true);
   assert.equal(quiet.emptyRules, false);

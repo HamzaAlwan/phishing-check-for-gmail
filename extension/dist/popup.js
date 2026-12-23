@@ -36,8 +36,12 @@
   function isWarning(label) {
     return label === LABELS.suspicious || label === LABELS.likely;
   }
+  var UNVOUCHED_LABEL = "Can’t vouch for this sender";
+  function shownLabel(result) {
+    return result?.label === LABELS.safe && result.unvouched ? UNVOUCHED_LABEL : result?.label;
+  }
   function displayRiskLabel(label) {
-    return label === LABELS.safe ? "Low risk in available checks" : label;
+    return label === LABELS.safe ? "No strong warning signs" : label;
   }
 
   // src/ai/address.js
@@ -1350,6 +1354,21 @@
   function isPartial(result, { healthBroken = false } = {}) {
     return isChecked(result) && result.label === LABELS.safe && (healthBroken || (result.coverage ?? []).includes(SENDER_UNAVAILABLE));
   }
+  function presentedLabel(result, options = {}) {
+    return isPartial(result, options) ? LABELS.unable : shownLabel(result) ?? "Not checked";
+  }
+  var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  function unvouchedReason({ reason, site, moreSites }) {
+    if (reason === "attachment") return "an attachment";
+    if (reason === "weak") return "a weak warning sign";
+    return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
+  }
+  function presentUnvouched(unvouched) {
+    return {
+      note: `First message from ${unvouched.sender}, with ${unvouchedReason(unvouched)}.`,
+      advice: UNVOUCHED_ADVICE
+    };
+  }
   var AUTH_STATUS_LABELS = {
     pass: "Pass",
     fail: "Fail",
@@ -1386,6 +1405,7 @@
     const checked = isChecked(result);
     const label = result?.label ?? "Not checked";
     const risky = isWarning(label);
+    const isUnvouched = checked && shownLabel(result) === UNVOUCHED_LABEL;
     const level = sensitivities[sensitivity2] ?? sensitivities.standard;
     const findings = result?.findings ?? [];
     const unverified = result?.unverifiedLinkCount ?? 0;
@@ -1396,9 +1416,10 @@
     const fold = risky && findings.length > FOLD_AFTER ? findings.filter(({ points }) => points < WEAK_POINTS) : [];
     const shown = findings.filter((finding) => !fold.includes(finding));
     return {
-      risk: label.toLowerCase().replaceAll(" ", "-"),
+      risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
       label,
-      displayLabel: displayRiskLabel(label),
+      displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
+      unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,
       coverageNote: SUMMARY_NOTES.map((note) => result?.coverage?.find((text) => text === note)).find(Boolean) ?? "",
       // A low result above links that ask before opening says so beside the label.
       flaggedNote: checked && label === LABELS.safe && flaggedLinks > 0 ? flaggedLinks === 1 ? "1 link asks before opening" : `${flaggedLinks} links ask before opening` : "",
@@ -1429,12 +1450,16 @@
       chips
     };
   }
+  var COUNT_NAMES = {
+    [LABELS.safe]: () => "with no strong warning signs",
+    [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
+  };
   function itSummary(result) {
     if (!isChecked(result)) return "";
     const codes = result.findings.map((finding) => finding.code).join(", ") || "none";
     const auth = result.authentication ? result.authentication.methods.map((method) => method.method + " " + method.status).join(", ") : "not checked";
     return [
-      "Band: " + displayRiskLabel(result.label),
+      "Band: " + displayRiskLabel(shownLabel(result)),
       "Score: " + result.score + "/100",
       "Rules: " + codes,
       "Authentication: " + auth
@@ -1541,6 +1566,10 @@
         element(document2, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score })
       );
     }
+    if (view.unvouched && options.compact)
+      summary.append(
+        element(document2, "span", { className: "gpc-summary-note gpc-unvouched-note", text: view.unvouched.note })
+      );
     if (view.flaggedNote)
       summary.append(
         element(document2, "span", { className: "gpc-link-coverage gpc-flagged-note", text: view.flaggedNote })
@@ -1572,6 +1601,10 @@
     if (!result) return { mode: "summary", concise, authNote };
     const folded = options.foldDetails === true && view.why.length > 0;
     const privateText = (code, details) => !privateDetails && code === "header-reply-to" ? ["The Reply-To address differs from the From address."] : details;
+    if (view.unvouched) {
+      const { note, advice } = view.unvouched;
+      extra.append(element(document2, "p", { className: "gpc-unvouched-advice", text: `${note} ${advice}` }));
+    }
     if (view.why.length) {
       const why = element(document2, "p", { className: "gpc-why-line" });
       why.append(
@@ -2017,8 +2050,9 @@
   var AI_LOW_RISK_CAVEAT = "An opinion on the data it was sent, not a guarantee.";
   var reviewTime = new Intl.DateTimeFormat(void 0, { dateStyle: "medium", timeStyle: "short" });
   function verdictView({ verdict, reason, evidence, localLabel }) {
-    const local = LOCAL[localLabel];
-    const agreement = verdict === "uncertain" || !local ? null : local === verdict ? { agrees: true, text: "Matches the local check" } : { agrees: false, text: `Local check: ${displayRiskLabel(localLabel)}` };
+    const local = LOCAL[localLabel] ?? (localLabel === UNVOUCHED_LABEL ? "unvouched" : void 0);
+    const isIncomparable = !local || local === "unvouched" && verdict === "low-risk";
+    const agreement = verdict === "uncertain" || isIncomparable ? null : local === verdict ? { agrees: true, text: "Matches the local check" } : { agrees: false, text: `Local check: ${displayRiskLabel(localLabel)}` };
     const tags = (Array.isArray(evidence) ? evidence : []).filter((id) => Object.hasOwn(EVIDENCE, id)).map((id) => ({ id, label: EVIDENCE[id] }));
     return { label: VERDICTS[verdict], reason, agreement, evidence: tags };
   }
@@ -2306,7 +2340,11 @@
     const selectedId = messages2.some(({ id }) => id === preferred) ? preferred : (unchosen ? worstMessage(messages2)?.id : void 0) ?? messages2.find(({ id }) => id === latest)?.id ?? messages2.at(-1)?.id ?? "";
     return { id: selectedId, latest };
   }
-  var SHORT_LABELS = { [LABELS.safe]: "Low risk", [LABELS.unable]: "Unable to check" };
+  var SHORT_LABELS = {
+    [LABELS.safe]: "No strong signs",
+    [UNVOUCHED_LABEL]: "New sender",
+    [LABELS.unable]: "Unable to check"
+  };
   var IDENTITY_DOUBT = /* @__PURE__ */ new Set([
     "sender-lookalike",
     "sender-brand-mismatch",
@@ -2457,7 +2495,7 @@
       // A review stored before the evidence list existed has none.
       evidence: kind === "success" ? remote.opinion.evidence ?? [] : [],
       review: kind === "success" ? remote : null,
-      localLabel: message?.result?.label,
+      localLabel: shownLabel(message?.result),
       opinionNote: kind === "success" && remote.opinion.verdict === "low-risk" && isWarning(message?.result?.label) ? POPUP_COPY.aiKeepsWarnings : "",
       showPreview,
       route: showPreview ? routeLine(routeLabel, accountName) : "",
@@ -2502,8 +2540,9 @@
       pickerHidden: !visible || messages2.length < 2,
       // "3 · Likely phishing · PayPal Support": number, the label as displayed (shortened), sender.
       options: visible ? messages2.map(({ id, senderName, senderAddress, result }, index) => {
-        const shown = presentResult(result, { healthBroken }).displayLabel;
-        const verdict = isChecked(result) && result.label === LABELS.safe && shown !== "Not fully checked" ? SHORT_LABELS[LABELS.safe] : shown;
+        const shown = presentedLabel(result, { healthBroken });
+        const isShortened = isChecked(result) && shown !== LABELS.unable;
+        const verdict = isShortened && SHORT_LABELS[shown] || presentResult(result, { healthBroken }).displayLabel;
         const sender2 = senderName || senderAddress;
         return { id, label: [String(index + 1), verdict, sender2].filter(Boolean).join(" · ") };
       }) : [],

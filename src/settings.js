@@ -95,9 +95,16 @@ export function isWarning(label) {
   return label === LABELS.suspicious || label === LABELS.likely;
 }
 
+// Shown for an unflagged message that analyze.js marks `unvouched`. Its result keeps the internal label "Safe".
+export const UNVOUCHED_LABEL = "Can’t vouch for this sender";
+
+export function shownLabel(result) {
+  return result?.label === LABELS.safe && result.unvouched ? UNVOUCHED_LABEL : result?.label;
+}
+
 // "Safe" is the internal value for the lowest band; a rule check can't know more than this.
 export function displayRiskLabel(label) {
-  return label === LABELS.safe ? "Low risk in available checks" : label;
+  return label === LABELS.safe ? "No strong warning signs" : label;
 }
 
 export function riskLabel(score, sensitivity) {

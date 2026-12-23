@@ -40,8 +40,12 @@
   function isWarning(label) {
     return label === LABELS.suspicious || label === LABELS.likely;
   }
+  var UNVOUCHED_LABEL = "Can’t vouch for this sender";
+  function shownLabel(result) {
+    return result?.label === LABELS.safe && result.unvouched ? UNVOUCHED_LABEL : result?.label;
+  }
   function displayRiskLabel(label) {
-    return label === LABELS.safe ? "Low risk in available checks" : label;
+    return label === LABELS.safe ? "No strong warning signs" : label;
   }
   function riskLabel(score, sensitivity) {
     const { suspicious, likely } = sensitivities[normalizeSensitivity(sensitivity)];
@@ -5444,7 +5448,19 @@
     return isChecked(result) && result.label === LABELS.safe && (healthBroken || (result.coverage ?? []).includes(SENDER_UNAVAILABLE));
   }
   function presentedLabel(result, options = {}) {
-    return isPartial(result, options) ? LABELS.unable : result?.label ?? "Not checked";
+    return isPartial(result, options) ? LABELS.unable : shownLabel(result) ?? "Not checked";
+  }
+  var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  function unvouchedReason({ reason, site, moreSites }) {
+    if (reason === "attachment") return "an attachment";
+    if (reason === "weak") return "a weak warning sign";
+    return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
+  }
+  function presentUnvouched(unvouched) {
+    return {
+      note: `First message from ${unvouched.sender}, with ${unvouchedReason(unvouched)}.`,
+      advice: UNVOUCHED_ADVICE
+    };
   }
   var AUTH_STATUS_LABELS = {
     pass: "Pass",
@@ -5482,6 +5498,7 @@
     const checked = isChecked(result);
     const label = result?.label ?? "Not checked";
     const risky2 = isWarning(label);
+    const isUnvouched = checked && shownLabel(result) === UNVOUCHED_LABEL;
     const level = sensitivities[sensitivity] ?? sensitivities.standard;
     const findings = result?.findings ?? [];
     const unverified = result?.unverifiedLinkCount ?? 0;
@@ -5492,9 +5509,10 @@
     const fold2 = risky2 && findings.length > FOLD_AFTER ? findings.filter(({ points }) => points < WEAK_POINTS) : [];
     const shown = findings.filter((finding) => !fold2.includes(finding));
     return {
-      risk: label.toLowerCase().replaceAll(" ", "-"),
+      risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
       label,
-      displayLabel: displayRiskLabel(label),
+      displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
+      unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,
       coverageNote: SUMMARY_NOTES.map((note) => result?.coverage?.find((text) => text === note)).find(Boolean) ?? "",
       // A low result above links that ask before opening says so beside the label.
       flaggedNote: checked && label === LABELS.safe && flaggedLinks > 0 ? flaggedLinks === 1 ? "1 link asks before opening" : `${flaggedLinks} links ask before opening` : "",
@@ -5525,14 +5543,18 @@
       chips
     };
   }
+  var COUNT_NAMES = {
+    [LABELS.safe]: () => "with no strong warning signs",
+    [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
+  };
   function threadCounts(labels) {
     if (!Array.isArray(labels) || labels.length < 2) return [];
     const counts = /* @__PURE__ */ new Map();
     for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
-    const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, LABELS.safe, "Not checked"];
+    const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, UNVOUCHED_LABEL, LABELS.safe, "Not checked"];
     return order.filter((label) => counts.has(label)).map((label) => {
       const count = counts.get(label);
-      const name = label === LABELS.safe ? "low risk" : label.toLowerCase();
+      const name = COUNT_NAMES[label]?.(count) ?? label.toLowerCase();
       return { label, count, text: count + " " + name };
     });
   }
@@ -5643,6 +5665,10 @@
         element(document2, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score })
       );
     }
+    if (view.unvouched && options.compact)
+      summary.append(
+        element(document2, "span", { className: "gpc-summary-note gpc-unvouched-note", text: view.unvouched.note })
+      );
     if (view.flaggedNote)
       summary.append(
         element(document2, "span", { className: "gpc-link-coverage gpc-flagged-note", text: view.flaggedNote })
@@ -5674,6 +5700,10 @@
     if (!result) return { mode: "summary", concise, authNote };
     const folded = options.foldDetails === true && view.why.length > 0;
     const privateText = (code, details) => !privateDetails && code === "header-reply-to" ? ["The Reply-To address differs from the From address."] : details;
+    if (view.unvouched) {
+      const { note, advice } = view.unvouched;
+      extra.append(element(document2, "p", { className: "gpc-unvouched-advice", text: `${note} ${advice}` }));
+    }
     if (view.why.length) {
       const why = element(document2, "p", { className: "gpc-why-line" });
       why.append(
@@ -6416,8 +6446,9 @@
   var AI_LOW_RISK_CAVEAT = "An opinion on the data it was sent, not a guarantee.";
   var reviewTime = new Intl.DateTimeFormat(void 0, { dateStyle: "medium", timeStyle: "short" });
   function verdictView({ verdict, reason, evidence, localLabel }) {
-    const local = LOCAL[localLabel];
-    const agreement = verdict === "uncertain" || !local ? null : local === verdict ? { agrees: true, text: "Matches the local check" } : { agrees: false, text: `Local check: ${displayRiskLabel(localLabel)}` };
+    const local = LOCAL[localLabel] ?? (localLabel === UNVOUCHED_LABEL ? "unvouched" : void 0);
+    const isIncomparable = !local || local === "unvouched" && verdict === "low-risk";
+    const agreement = verdict === "uncertain" || isIncomparable ? null : local === verdict ? { agrees: true, text: "Matches the local check" } : { agrees: false, text: `Local check: ${displayRiskLabel(localLabel)}` };
     const tags = (Array.isArray(evidence) ? evidence : []).filter((id) => Object.hasOwn(EVIDENCE, id)).map((id) => ({ id, label: EVIDENCE[id] }));
     return { label: VERDICTS[verdict], reason, agreement, evidence: tags };
   }
@@ -6964,7 +6995,11 @@
     sourceGone: "The selected Gmail message is no longer open. Close this tab and open the message in Gmail."
   };
   var SEVERITY = { [LABELS.likely]: 2, [LABELS.suspicious]: 1 };
-  var SHORT_LABELS = { [LABELS.safe]: "Low risk", [LABELS.unable]: "Unable to check" };
+  var SHORT_LABELS = {
+    [LABELS.safe]: "No strong signs",
+    [UNVOUCHED_LABEL]: "New sender",
+    [LABELS.unable]: "Unable to check"
+  };
   var STAGE_TEXT = {
     looking: POPUP_COPY.looking,
     idle: POPUP_COPY.idle,
@@ -8793,7 +8828,7 @@
       draft: open ? state.aiDraft : null,
       review: open ? review : null,
       notice: open ? state.aiNotice : "",
-      localRisk: state.result?.label,
+      localRisk: shownLabel(state.result),
       headerPending: headerPhase(state) === "loading",
       oneClick,
       sentReview: open && review ? sentReview(state) : null

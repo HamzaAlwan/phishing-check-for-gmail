@@ -23,7 +23,7 @@ import { loadGmailHeaders } from "./providers/gmail-original.js";
 import { element, renderReport } from "./ui/report.js";
 import { badgeFor, presentResult, presentedLabel, threadCounts } from "./ui/guidance.js";
 import { linkChips } from "./ui/link-evidence.js";
-import { LABELS, isChecked, unreadSettings } from "./settings.js";
+import { LABELS, isChecked, shownLabel, unreadSettings } from "./settings.js";
 import { AI_AVAILABILITY, AI_CANCEL, AI_REVIEW } from "./ai/messages.js";
 import { buildEmailContext, buildPayload } from "./ai/payload.js";
 import { createInlineAi } from "./ui/inline-ai.js";
@@ -608,7 +608,7 @@ function paintInlineAi(state) {
     draft: open ? state.aiDraft : null,
     review: open ? review : null,
     notice: open ? state.aiNotice : "",
-    localRisk: state.result?.label,
+    localRisk: shownLabel(state.result),
     headerPending: headerPhase(state) === "loading",
     oneClick,
     sentReview: open && review ? sentReview(state) : null,

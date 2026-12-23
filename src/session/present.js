@@ -1,7 +1,7 @@
-import { presentResult } from "../ui/guidance.js";
+import { presentResult, presentedLabel } from "../ui/guidance.js";
 import { AI_INTERRUPTED, AI_KINDS, headerPhase } from "./check.js";
 import { routeLine } from "../ui/ai-disclosure.js";
-import { LABELS, isChecked, isWarning } from "../settings.js";
+import { LABELS, UNVOUCHED_LABEL, isChecked, isWarning, shownLabel } from "../settings.js";
 export const POPUP_COPY = {
   looking: "Looking for an open Gmail message…",
   idle: "Open a Gmail message to see its check here.",
@@ -58,7 +58,11 @@ export function chooseSelection(messages, latest, previous) {
   return { id: selectedId, latest };
 }
 
-export const SHORT_LABELS = { [LABELS.safe]: "Low risk", [LABELS.unable]: "Unable to check" };
+export const SHORT_LABELS = {
+  [LABELS.safe]: "No strong signs",
+  [UNVOUCHED_LABEL]: "New sender",
+  [LABELS.unable]: "Unable to check",
+};
 
 // Trusting a sender whose identity is in doubt would also make it a reference name for the own-domain look-alike check.
 const IDENTITY_DOUBT = new Set([
@@ -272,7 +276,7 @@ export function presentAi({
     // A review stored before the evidence list existed has none.
     evidence: kind === "success" ? (remote.opinion.evidence ?? []) : [],
     review: kind === "success" ? remote : null,
-    localLabel: message?.result?.label,
+    localLabel: shownLabel(message?.result),
     opinionNote:
       kind === "success" && remote.opinion.verdict === "low-risk" && isWarning(message?.result?.label)
         ? POPUP_COPY.aiKeepsWarnings
@@ -337,11 +341,9 @@ export function presentPopup({
     // "3 · Likely phishing · PayPal Support": number, the label as displayed (shortened), sender.
     options: visible
       ? messages.map(({ id, senderName, senderAddress, result }, index) => {
-          const shown = presentResult(result, { healthBroken }).displayLabel;
-          const verdict =
-            isChecked(result) && result.label === LABELS.safe && shown !== "Not fully checked"
-              ? SHORT_LABELS[LABELS.safe]
-              : shown;
+          const shown = presentedLabel(result, { healthBroken });
+          const isShortened = isChecked(result) && shown !== LABELS.unable;
+          const verdict = (isShortened && SHORT_LABELS[shown]) || presentResult(result, { healthBroken }).displayLabel;
           const sender = senderName || senderAddress;
           return { id, label: [String(index + 1), verdict, sender].filter(Boolean).join(" · ") };
         })

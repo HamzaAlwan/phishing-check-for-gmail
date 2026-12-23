@@ -100,7 +100,7 @@ for (const mode of ["automatic", "manual"]) {
 }
 
 test("the first check uses the stored sensitivity and mode, never the defaults", async (t) => {
-  // A brand name on another domain scores 24: Low risk at Standard (the default), Suspicious at High.
+  // A brand name on another domain scores 24: no warning at Standard (the default), Suspicious at High.
   const claim = page.replace('name="Example Support"', 'name="PayPal Support"');
   await withFixture(
     async ({ gmail, context }) => {
@@ -187,9 +187,9 @@ test("a first message from a new sender domain: what the label does while the hi
       t.diagnostic(JSON.stringify({ labels: loaded.labels, changes }));
       globalThis.__pending = loaded;
       // Measured: the lookup lands about one frame after first paint, so the label changes at most once, and only
-      // towards the warning the new evidence supports; it never goes from a warning back to low risk.
+      // towards the warning the new evidence supports; it never goes from a warning back to a quiet result.
       assert.ok(loaded.labels.length <= 2, loaded.labels.join(" -> "));
-      assert.notEqual(loaded.labels.at(-1), "Low risk in available checks");
+      assert.notEqual(loaded.labels.at(-1), "No strong warning signs");
     },
     claim,
     { mode: "automatic" },

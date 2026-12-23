@@ -59,7 +59,7 @@ test("a user-made page on the sender's own platform address is not marked", () =
   assert.equal(find(result, "link-user-content"), undefined);
 });
 
-test("one partner (a sign-in cue on the page link) adds 12; that alone stays Low risk at High", () => {
+test("one partner (a sign-in cue on the page link) adds 12; that alone stays unflagged at High", () => {
   const result = run("Contoso Dashboard", "hello@contoso.example", "Your weekly report is ready.", [
     { text: "Log in to view it", href: "https://contoso-dash.vercel.app/report" },
   ]);

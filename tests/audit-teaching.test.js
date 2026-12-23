@@ -16,7 +16,7 @@ test("E5: the sensitivity example states the score and labels the rules actually
     const text = sensitivityExample(level);
     assert.match(text, new RegExp(`scores ${score}\\b`, "u"), level);
     const label = riskLabel(score, level);
-    assert.ok(text.includes(label === "Safe" ? "low risk" : label), `${level}: ${text}`);
+    assert.ok(text.includes(label === "Safe" ? "below a warning" : label), `${level}: ${text}`);
   }
 });
 
@@ -26,5 +26,5 @@ test("E5: the practice cases show one example of each band, including a combinat
   const escalated = runPractice("standard").find(({ result }) => result.label === "Likely phishing");
   assert.ok(escalated.result.findings.some(({ code }) => code.startsWith("combo-")));
   assert.ok(PRACTICE_CASES.length <= 5);
-  assert.equal(displayRiskLabel("Safe"), "Low risk in available checks");
+  assert.equal(displayRiskLabel("Safe"), "No strong warning signs");
 });

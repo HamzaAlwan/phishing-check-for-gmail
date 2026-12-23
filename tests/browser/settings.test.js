@@ -12,7 +12,7 @@ test("changing sensitivity saves without a button and rescans", async () => {
       sender.setAttribute("name", "PayPal Support");
     });
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
-    await gmail.getByText("Low risk in available checks", { exact: true }).waitFor();
+    await gmail.getByText("No strong warning signs", { exact: true }).waitFor();
     assert.equal(await gmail.getByText("24 / 100", { exact: true }).count(), 1);
     const options = await openExtensionPage(context, gmail, "options.html");
     await ready(options);
@@ -267,7 +267,7 @@ test("a stored Low sensitivity reads as Standard in Gmail, the popup and Setting
       link.href = "https://different.example/login";
     });
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
-    // 25 points was Low risk at Low; Standard labels it Suspicious.
+    // 25 points was no warning at Low; Standard labels it Suspicious.
     await gmail.getByText("Suspicious", { exact: true }).waitFor();
     assert.equal(await gmail.getByText("25 / 100", { exact: true }).count(), 1);
     await gmail

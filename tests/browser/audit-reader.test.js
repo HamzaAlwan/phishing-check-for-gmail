@@ -11,7 +11,7 @@ test("an image-only message shows the image coverage note next to the low-risk l
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
       assert.equal(
         await banner
           .getByText("This message is mostly images; text inside images isn’t checked.", { exact: true })
@@ -47,7 +47,7 @@ test("text hidden by styling is reported next to the label, a normal styled para
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
       assert.equal(await banner.getByText(/hidden by its styling/u).count(), 0);
     },
     plain,
@@ -63,7 +63,7 @@ test("an image that loads after the first check is counted when it loads", async
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
       assert.equal(await banner.getByText(/mostly images/u).count(), 0);
       await gmail.evaluate((src) => {
         document.querySelector("#late").setAttribute("src", src);

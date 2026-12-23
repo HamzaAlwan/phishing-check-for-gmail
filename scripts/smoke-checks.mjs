@@ -566,9 +566,7 @@ export async function runSmoke({ page, context, account, open, styles }) {
       await run(`${title}: headers retrieved and read`, "Headers retrieved", () => checkHeaders(page));
       await wholePage(title + " message");
     } else if (item.id === "plain") {
-      await run(`${title}: label`, "Low risk in available checks", () =>
-        checkLabel(page, "Low risk in available checks"),
-      );
+      await run(`${title}: label`, "No strong warning signs", () => checkLabel(page, "No strong warning signs"));
     } else {
       await run(`${title}: named in Details when a rule uses it`, "the attachment", () => checkAttachment(page));
     }

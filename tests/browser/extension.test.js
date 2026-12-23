@@ -15,7 +15,7 @@ test("one open email shows its sender without a picker and gives AI and import v
     await control.waitForFunction(() => {
       const doc = chrome.extension.getViews({ type: "popup" })[0]?.document;
       return (
-        doc?.querySelector(".gpc-label")?.textContent === "Low risk in available checks" &&
+        doc?.querySelector(".gpc-label")?.textContent === "No strong warning signs" &&
         doc.querySelector("#ai-state")?.textContent === "Off"
       );
     });
@@ -703,7 +703,7 @@ test("an unreadable Gmail source leaves the score available and offers paste imp
     );
     await gmail.getByRole("button", { name: "Check headers", exact: true }).click();
     await gmail.getByText("Gmail didn’t provide readable headers. Try again or choose Import Gmail headers.").waitFor();
-    assert.equal(await gmail.getByText("Low risk in available checks", { exact: true }).count(), 1);
+    assert.equal(await gmail.getByText("No strong warning signs", { exact: true }).count(), 1);
     const page = context.waitForEvent("page");
     await gmail.getByRole("button", { name: "Import Gmail headers", exact: true }).click();
     const imported = await page;
@@ -815,11 +815,11 @@ test("the unpacked extension checks a Gmail message only when the user activates
     const check = gmail.getByRole("button", { name: "Check this message", exact: true });
     await check.waitFor({ timeout: 5000 });
     assert.equal(await gmail.getByText("Not checked", { exact: true }).count(), 1);
-    assert.equal(await gmail.getByText("Low risk in available checks", { exact: true }).count(), 0);
+    assert.equal(await gmail.getByText("No strong warning signs", { exact: true }).count(), 0);
 
     await check.focus();
     await gmail.keyboard.press("Enter");
-    await gmail.getByText("Low risk in available checks", { exact: true }).waitFor({ timeout: 5000 });
+    await gmail.getByText("No strong warning signs", { exact: true }).waitFor({ timeout: 5000 });
     assert.equal(await gmail.getByRole("button", { name: "Recheck", exact: true }).count(), 1);
     assert.equal(await gmail.getByText("No matching rules.", { exact: true }).count(), 1);
     assert.deepEqual(unexpected, []);
@@ -842,15 +842,15 @@ test("Gmail navigation and changed links invalidate only the applicable manual s
     const second = gmail.locator("article").nth(1);
     const check = (card) => card.getByRole("button", { name: "Check this message", exact: true });
     await check(first).click();
-    await first.getByText("Low risk in available checks", { exact: true }).waitFor();
+    await first.getByText("No strong warning signs", { exact: true }).waitFor();
     await check(second).click();
-    await second.getByText("Low risk in available checks", { exact: true }).waitFor();
+    await second.getByText("No strong warning signs", { exact: true }).waitFor();
 
     await first.locator("a").evaluate((anchor) => {
       anchor.href = "https://different.example";
     });
     await first.getByText("Not checked", { exact: true }).waitFor({ timeout: 3000 });
-    assert.equal(await second.getByText("Low risk in available checks", { exact: true }).count(), 1);
+    assert.equal(await second.getByText("No strong warning signs", { exact: true }).count(), 1);
     await check(first).click();
     await first.getByText("Suspicious", { exact: true }).waitFor();
     assert.equal(await first.getByRole("button", { name: "Recheck", exact: true }).count(), 1);
@@ -887,7 +887,7 @@ test("the toolbar popup reports the active Gmail tab and lets users select a che
     await control.waitForFunction(
       () => {
         const [popup] = chrome.extension.getViews({ type: "popup" });
-        return popup?.document.querySelector(".gpc-label")?.textContent === "Low risk in available checks";
+        return popup?.document.querySelector(".gpc-label")?.textContent === "No strong warning signs";
       },
       null,
       { timeout: 5000 },
@@ -929,7 +929,7 @@ test("saving a sensitivity preference updates an existing scan and persists thro
       sender.setAttribute("name", "PayPal Support");
     });
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
-    await gmail.getByText("Low risk in available checks", { exact: true }).waitFor({ timeout: 5000 });
+    await gmail.getByText("No strong warning signs", { exact: true }).waitFor({ timeout: 5000 });
     assert.equal(await gmail.getByText("24 / 100", { exact: true }).count(), 1);
 
     const options = await openExtensionPage(context, gmail, "options.html");
@@ -980,7 +980,7 @@ test("unavailable sender and body evidence never produces a safe verdict", async
     await gmail.getByText("Unable to check", { exact: true }).waitFor();
     assert.equal(await gmail.getByText("Sender address unavailable.", { exact: true }).count(), 1);
     assert.equal(await gmail.getByText("Message links unavailable.", { exact: true }).count(), 1);
-    assert.equal(await gmail.getByText("Low risk in available checks", { exact: true }).count(), 0);
+    assert.equal(await gmail.getByText("No strong warning signs", { exact: true }).count(), 0);
     assert.deepEqual(unexpected, []);
   });
 });
@@ -992,7 +992,7 @@ test("Automatic mode checks expanded messages and Manual mode waits after a mess
       const options = await openExtensionPage(context, gmail, "options.html");
       await options.getByRole("radio", { name: "Automatic", exact: true }).check();
       await options.getByText("Settings saved.", { exact: true }).waitFor();
-      await gmail.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await gmail.getByText("No strong warning signs", { exact: true }).waitFor();
       await gmail.evaluate(() => {
         document
           .querySelector("main")

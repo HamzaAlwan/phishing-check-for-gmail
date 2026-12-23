@@ -53,7 +53,7 @@ test("a likely-phishing result offers no trust button", async () => {
 
 test("trust can be undone from the popup", async () => {
   await withFixture(async ({ gmail, context }) => {
-    const control = await openPopup(context, gmail, "Low risk in available checks");
+    const control = await openPopup(context, gmail, "No strong warning signs");
     await openMore(control);
     await click(control, "#trust-sender");
     await control.waitForFunction(
@@ -77,7 +77,7 @@ test("trust can be undone from the popup", async () => {
 
 test("a double click on Trust keeps Undo available", async () => {
   await withFixture(async ({ gmail, context }) => {
-    const control = await openPopup(context, gmail, "Low risk in available checks");
+    const control = await openPopup(context, gmail, "No strong warning signs");
     await openMore(control);
     await view(control, (doc) => {
       const button = doc.querySelector("#trust-sender");
@@ -101,7 +101,7 @@ test("a double click on Trust keeps Undo available", async () => {
 
 test("feedback is stored with its verdict", async () => {
   await withFixture(async ({ gmail, context }) => {
-    const control = await openPopup(context, gmail, "Low risk in available checks");
+    const control = await openPopup(context, gmail, "No strong warning signs");
     await openMore(control);
     assert.equal(await view(control, (doc) => doc.querySelector("#note-miss").textContent), "Missed phishing");
     await click(control, "#note-miss");
@@ -147,7 +147,7 @@ test("the brand icon follows dark mode", async () => {
 
 test("Undo replaces Stop trusting after a trust", async () => {
   await withFixture(async ({ gmail, context }) => {
-    const control = await openPopup(context, gmail, "Low risk in available checks");
+    const control = await openPopup(context, gmail, "No strong warning signs");
     await openMore(control);
     await click(control, "#trust-sender");
     await control.waitForFunction(() =>

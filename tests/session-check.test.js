@@ -100,7 +100,7 @@ test("a check that throws gives the unavailable result instead of stopping the c
     failed: true,
   });
   const seen = [];
-  const result = { status: "checked", score: 0, label: "Low risk", coverage: [], findings: [] };
+  const result = { status: "checked", score: 0, label: "Safe", coverage: [], findings: [] };
   assert.equal(
     analyzeSafely(
       (...args) => {

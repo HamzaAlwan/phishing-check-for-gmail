@@ -1,4 +1,13 @@
-import { LABELS, displayRiskLabel, isChecked, isWarning, riskLabel, sensitivities } from "../settings.js";
+import {
+  LABELS,
+  UNVOUCHED_LABEL,
+  displayRiskLabel,
+  isChecked,
+  isWarning,
+  riskLabel,
+  sensitivities,
+  shownLabel,
+} from "../settings.js";
 import {
   HIDDEN_TEXT_NOTE,
   IMAGE_NOTE,
@@ -250,7 +259,7 @@ const IP_EXAMPLE = {
   text: "",
   attachments: [],
 };
-const spoken = (label) => (label === LABELS.safe ? "it stays low risk" : `that label is ${label}`);
+const spoken = (label) => (label === LABELS.safe ? "it stays below a warning" : `that label is ${label}`);
 
 export function sensitivityExample(level) {
   const score = analyzeMessage(IP_EXAMPLE).score;
@@ -300,7 +309,7 @@ function topFindings(findings) {
 }
 
 // A low result is only reassuring when the check could see the message: without the sender address, or while the
-// page health check says Gmail can't be read, it is shown as not fully checked instead (never as low risk).
+// page health check says Gmail can't be read, it is shown as not fully checked instead.
 export const PARTIAL_LABEL = "Not fully checked";
 function isPartial(result, { healthBroken = false } = {}) {
   return (
@@ -311,7 +320,23 @@ function isPartial(result, { healthBroken = false } = {}) {
 }
 // The label a surface counts and shows: a partial low result counts as unable to check.
 export function presentedLabel(result, options = {}) {
-  return isPartial(result, options) ? LABELS.unable : (result?.label ?? "Not checked");
+  return isPartial(result, options) ? LABELS.unable : (shownLabel(result) ?? "Not checked");
+}
+
+const UNVOUCHED_ADVICE =
+  "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+
+function unvouchedReason({ reason, site, moreSites }) {
+  if (reason === "attachment") return "an attachment";
+  if (reason === "weak") return "a weak warning sign";
+  return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
+}
+
+function presentUnvouched(unvouched) {
+  return {
+    note: `First message from ${unvouched.sender}, with ${unvouchedReason(unvouched)}.`,
+    advice: UNVOUCHED_ADVICE,
+  };
 }
 
 // How each SPF, DKIM and DMARC result is written, in the summary and in the results row.
@@ -362,6 +387,7 @@ export function presentResult(
   const checked = isChecked(result);
   const label = result?.label ?? "Not checked";
   const risky = isWarning(label);
+  const isUnvouched = checked && shownLabel(result) === UNVOUCHED_LABEL;
   const level = sensitivities[sensitivity] ?? sensitivities.standard;
   const findings = result?.findings ?? [];
   const unverified = result?.unverifiedLinkCount ?? 0;
@@ -386,9 +412,10 @@ export function presentResult(
   const fold = risky && findings.length > FOLD_AFTER ? findings.filter(({ points }) => points < WEAK_POINTS) : [];
   const shown = findings.filter((finding) => !fold.includes(finding));
   return {
-    risk: label.toLowerCase().replaceAll(" ", "-"),
+    risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
     label,
-    displayLabel: displayRiskLabel(label),
+    displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
+    unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,
     coverageNote: SUMMARY_NOTES.map((note) => result?.coverage?.find((text) => text === note)).find(Boolean) ?? "",
     // A low result above links that ask before opening says so beside the label.
     flaggedNote:
@@ -436,17 +463,23 @@ export function presentResult(
   };
 }
 
+// How a count of each label reads in the thread summary; the other labels read as themselves, in lower case.
+const COUNT_NAMES = {
+  [LABELS.safe]: () => "with no strong warning signs",
+  [UNVOUCHED_LABEL]: (count) => (count === 1 ? "new sender" : "new senders"),
+};
+
 // One entry per label present in a thread, worst first: { label, count, text }.
 export function threadCounts(labels) {
   if (!Array.isArray(labels) || labels.length < 2) return [];
   const counts = new Map();
   for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
-  const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, LABELS.safe, "Not checked"];
+  const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, UNVOUCHED_LABEL, LABELS.safe, "Not checked"];
   return order
     .filter((label) => counts.has(label))
     .map((label) => {
       const count = counts.get(label);
-      const name = label === LABELS.safe ? "low risk" : label.toLowerCase();
+      const name = COUNT_NAMES[label]?.(count) ?? label.toLowerCase();
       return { label, count, text: count + " " + name };
     });
 }
@@ -471,7 +504,7 @@ export function itSummary(result) {
     ? result.authentication.methods.map((method) => method.method + " " + method.status).join(", ")
     : "not checked";
   return [
-    "Band: " + displayRiskLabel(result.label),
+    "Band: " + displayRiskLabel(shownLabel(result)),
     "Score: " + result.score + "/100",
     "Rules: " + codes,
     "Authentication: " + auth,

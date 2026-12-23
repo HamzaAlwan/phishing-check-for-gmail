@@ -17,7 +17,7 @@ test("an opaque tracker shows its coverage warning in the collapsed Gmail banner
   await withFixture(
     async ({ gmail, context, unexpected }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("Low risk in available checks", { exact: true }).waitFor();
+      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
       assert.equal(await banner.getAttribute("data-collapsed"), "true");
       assert.equal(await banner.getByText("Link destination unverified", { exact: true }).isVisible(), true);
       assert.equal(await banner.getByText(/Amazon SES click tracking/u).isVisible(), false);
@@ -28,7 +28,7 @@ test("an opaque tracker shows its coverage warning in the collapsed Gmail banner
       await control.waitForFunction(
         () =>
           chrome.extension.getViews({ type: "popup" })[0]?.document.querySelector(".gpc-label")?.textContent ===
-          "Low risk in available checks",
+          "No strong warning signs",
       );
       assert.match(
         await popupDoc(control, (doc) => doc.querySelector(".gpc-summary").innerText),
@@ -56,7 +56,7 @@ test("passing authentication and a Reply-To on the sender's own domain show no f
       await gmail.getByRole("button", { name: "Check headers", exact: true }).click();
       await gmail.locator(".gpc-auth-source").waitFor({ state: "attached" });
       const banner = gmail.locator(".gpc-banner");
-      assert.equal(await banner.locator(".gpc-label").textContent(), "Low risk in available checks");
+      assert.equal(await banner.locator(".gpc-label").textContent(), "No strong warning signs");
       assert.equal(await banner.locator(".gpc-finding").count(), 0);
       assert.doesNotMatch(await banner.innerText(), /Reply-To|5 \/ 100/u);
       assert.equal(

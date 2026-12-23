@@ -39,20 +39,22 @@
           <li>text inside images;</li>
           <li>mail it was not shown, such as collapsed messages in a conversation or messages you have not opened.</li>
         </ul>
-        <p>A result describes what the extension could read. A low result is not a promise that a message is safe.</p>
+        <p>A result describes what the extension could read. A result without a warning is not a promise that a message is safe.</p>
       </section>
 
       <section id="help-labels" aria-labelledby="help-labels-title" tabindex="-1">
         <h2 id="help-labels-title">What each result means</h2>
         <dl class="help-terms">
-          <dt>Low risk in available checks</dt>
-          <dd>The score stayed below the first warning level on everything the extension could read. Shortened to <strong>Low risk</strong> in the popup’s message list. Still take care with requests for passwords, payments or personal details.</dd>
+          <dt>No strong warning signs</dt>
+          <dd>The score stayed below the first warning level on everything the extension could read. Weak signs can still be listed under Details. Shortened to <strong>No strong signs</strong> in the popup’s message list. Phishing can get this result too, so take care with requests for passwords, payments or personal details.</dd>
+          <dt>Can’t vouch for this sender</dt>
+          <dd>The score stayed below the first warning level, but this is the first message from this sender on this device, and it has a link to another site, an attachment or a weak warning sign. New senders are normal, so this is not a warning. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use. Shortened to <strong>New sender</strong> in the popup’s message list. It starts after two weeks of use, once the extension has seen who writes to you.</dd>
           <dt>Suspicious</dt>
           <dd>Some warning signs were found. Read <strong>What to do</strong> and <strong>Why</strong> before you click a link, open an attachment or reply. Many suspicious messages are genuine; the findings say what to check.</dd>
           <dt>Likely phishing</dt>
           <dd>Several strong signs, or a combination that scams use. Don’t use its links, attachments or phone numbers. If it seems to come from someone you know, contact them another way. In Gmail you can choose <strong>Report phishing</strong> from the message menu.</dd>
           <dt>Not fully checked</dt>
-          <dd>The rules found nothing, but the extension could not read the sender’s address, or Gmail’s page could not be read reliably. The result is not shown as low risk because the check was incomplete. Judge the message yourself.</dd>
+          <dd>The rules found nothing, but the extension could not read the sender’s address, or Gmail’s page could not be read reliably. The result is kept apart because the check was incomplete. Judge the message yourself.</dd>
           <dt>Not checked</dt>
           <dd>No check has run on this message yet. In Manual scan mode, use <strong>Check this message</strong>.</dd>
           <dt>Unable to check</dt>
@@ -96,7 +98,7 @@
       <section id="help-links" aria-labelledby="help-links-title" tabindex="-1">
         <h2 id="help-links-title">Link warnings and the thread summary</h2>
         <p>In a checked message, a link with a serious finding gets a wavy red underline, and pointing at it shows where it really goes. Clicking it first shows a small warning with what the link text shows and the real destination. <strong>Cancel</strong> keeps you in Gmail; <strong>Open anyway</strong> opens the link in a new tab. Only serious findings ask first, such as link text that shows one site while the link goes to another. You can turn this off in <a href="options.html#local-settings">Settings, Local checks</a>.</p>
-        <p>With two or more messages open in a conversation, a line above the first reads, for example, <strong>Phishing check · 3 messages:</strong> followed by one button per result, such as <strong>1 likely phishing</strong> and <strong>2 low risk</strong>. A button moves to the first message with that result.</p>
+        <p>With two or more messages open in a conversation, a line above the first reads, for example, <strong>Phishing check · 3 messages:</strong> followed by one button per result, such as <strong>1 likely phishing</strong> and <strong>2 with no strong warning signs</strong>. A button moves to the first message with that result.</p>
       </section>
 
       <section id="help-ai" aria-labelledby="help-ai-title" tabindex="-1">

@@ -110,10 +110,10 @@ async function banner(gmail) {
 
 const run = (page, check) => withFixture(check, page, { mode: "automatic", settings: { autoHeaders: false } });
 
-test("the spam notice gives a note under Sender and stays low risk with a score of 0", async () => {
+test("the spam notice gives a note under Sender and stays unflagged with a score of 0", async () => {
   await run(withArticles(message(SPAM, PLAIN)), async ({ gmail, unexpected }) => {
     const { label, score, text } = await banner(gmail);
-    assert.equal(label, "Low risk in available checks");
+    assert.equal(label, "No strong warning signs");
     assert.equal(score, "0 / 100");
     assert.match(text, /Gmail shows its own notice on this message: “Why is this message in spam\?”\./u);
     assert.match(text, /A message in Spam is not always phishing\./u);
@@ -133,7 +133,7 @@ test("Google's danger wording makes the message Suspicious and quotes Gmail's se
 test("an imitation of the box inside the body gives nothing", async () => {
   await run(withArticles(message("", SCAM + PLAIN)), async ({ gmail }) => {
     const { label, score, text } = await banner(gmail);
-    assert.equal(label, "Low risk in available checks");
+    assert.equal(label, "No strong warning signs");
     assert.equal(score, "0 / 100");
     assert.doesNotMatch(text, /Gmail shows its own notice|Gmail itself warns/u);
   });

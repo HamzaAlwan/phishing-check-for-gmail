@@ -33,6 +33,7 @@
     likely: "Likely phishing",
     unable: "Unable to check"
   };
+  var UNVOUCHED_LABEL = "Can’t vouch for this sender";
 
   // src/ai/address.js
   var ADDRESS_ROUTES = ["local", "own"];
@@ -3328,6 +3329,12 @@
 
   // src/detection/analyze.js
   var LEADING_CAPITAL_I = new RegExp("(?<=^\\p{Lu}I{0,2})I(?=I{0,2}\\p{Ll})", "gu");
+
+  // src/ui/guidance.js
+  var COUNT_NAMES = {
+    [LABELS.safe]: () => "with no strong warning signs",
+    [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
+  };
 
   // src/session/one-click.js
   var ONE_CLICK_COPY = {

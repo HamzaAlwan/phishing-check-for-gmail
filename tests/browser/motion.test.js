@@ -97,7 +97,7 @@ test("a rescore that keeps the label replays no animation; a label change plays 
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.locator(".gpc-label", { hasText: "Low risk in available checks" }).waitFor();
+      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
       await settled(gmail);
       // A generic greeting adds 3 points: the report repaints, the label stays.
       await gmail.locator(".a3s").evaluate((body) => {

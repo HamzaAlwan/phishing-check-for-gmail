@@ -236,6 +236,24 @@
   color: var(--gpc-muted);
   font-size: 12px;
 }
+/* One line whatever the length of the names: with no basis of its own the note never wraps the row. It takes the
+   space the other notes leave, up to its own width, and ends in an ellipsis. Details repeat the whole sentence. */
+.gpc-unvouched-note {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gpc-banner[data-collapsed="false"] .gpc-unvouched-note {
+  display: none;
+}
+.gpc-unvouched-advice {
+  max-width: 70ch;
+  margin: 0 0 12px;
+  color: var(--gpc-ink);
+}
 .gpc-findings li::marker {
   color: var(--gpc-risk);
 }

@@ -144,12 +144,12 @@ test("a renamed Gmail sender class fails the header check and the plain label, a
   assert.match(headers.found, /^the header button reads "Check headers"; The sender address is unavailable\./u);
   const label = byName(results, "Plain: label");
   assert.equal(label.status, "fail");
-  assert.equal(label.expected, "Low risk in available checks");
+  assert.equal(label.expected, "No strong warning signs");
   assert.equal(label.found, "Unable to check");
   assert.match(label.notes, /^At failure: .*Unable to check/u);
   assert.match(
     formatResults(results),
-    /FAILED: Plain: label\n {2}Expected: Low risk in available checks\n {2}Found: Unable to check\n {2}At failure: /u,
+    /FAILED: Plain: label\n {2}Expected: No strong warning signs\n {2}Found: Unable to check\n {2}At failure: /u,
   );
 
   const parsed = JSON.parse(diagnostics);

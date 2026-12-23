@@ -30,7 +30,7 @@ const notMarked = [
   ["regional brand domain", { name: "Amazon.de", address: "bestellbestaetigung@amazon.de" }],
   ["regional brand domain, plain name", { name: "Amazon", address: "order-update@amazon.co.uk" }],
   // Rules the corpus never saw fire on legitimate mail can still meet a business name that only contains a brand word:
-  // the name claim alone is 24 points, Low risk at Standard, so it never marks a row.
+  // the name claim alone is 24 points, below a warning at Standard, so it never marks a row.
   [
     "display name that merely contains a brand word",
     { name: "Apple Valley Farm Market", address: "news@applevalleyfarm.com" },

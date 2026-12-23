@@ -123,7 +123,7 @@ test("after the extension context is lost, Check headers and Review with AI poin
 
     // The local check needs no extension call: it still runs and shows its result.
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
-    await gmail.locator(".gpc-banner .gpc-label").getByText("Low risk in available checks", { exact: true }).waitFor();
+    await gmail.locator(".gpc-banner .gpc-label").getByText("No strong warning signs", { exact: true }).waitFor();
     await headers.click({ force: true });
     await gmail.waitForTimeout(500);
     assert.equal(await gmail.getByText(UNREAD).count(), 0);

@@ -7,7 +7,7 @@ test("a fresh install scores the open message without any click", async () => {
     async ({ gmail }) => {
       const mail = gmail.locator("article");
       await mail
-        .getByText(/^(Low risk in available checks|Suspicious|Likely phishing)$/u)
+        .getByText(/^(No strong warning signs|Suspicious|Likely phishing)$/u)
         .first()
         .waitFor();
       assert.equal(await mail.getByText("Not checked", { exact: true }).count(), 0);
@@ -92,7 +92,7 @@ test("a stored choice to turn the header check off is kept: no request for the o
       const reads = await serveOriginal(context);
       await gmail.reload();
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText(/^(Low risk in available checks|Suspicious|Likely phishing)$/u).waitFor();
+      await banner.getByText(/^(No strong warning signs|Suspicious|Likely phishing)$/u).waitFor();
       await banner.getByText("Authentication was not checked.", { exact: true }).waitFor({ state: "attached" });
       await gmail.waitForTimeout(500);
       assert.deepEqual(reads, []);
@@ -114,7 +114,7 @@ test("Manual mode requests no original before the user asks, even with the heade
       await gmail.waitForTimeout(500);
       assert.deepEqual(reads, [], "nothing before a check");
       await banner.getByRole("button", { name: "Check this message", exact: true }).click();
-      await banner.getByText(/^(Low risk in available checks|Suspicious|Likely phishing)$/u).waitFor();
+      await banner.getByText(/^(No strong warning signs|Suspicious|Likely phishing)$/u).waitFor();
       await gmail.waitForTimeout(500);
       assert.deepEqual(reads, [], "a local check the user asked for starts no header fetch either");
       await banner.getByRole("button", { name: "Check headers", exact: true }).click();

@@ -53,8 +53,12 @@
   function isWarning(label) {
     return label === LABELS.suspicious || label === LABELS.likely;
   }
+  var UNVOUCHED_LABEL = "Can’t vouch for this sender";
+  function shownLabel(result) {
+    return result?.label === LABELS.safe && result.unvouched ? UNVOUCHED_LABEL : result?.label;
+  }
   function displayRiskLabel(label) {
-    return label === LABELS.safe ? "Low risk in available checks" : label;
+    return label === LABELS.safe ? "No strong warning signs" : label;
   }
   function riskLabel(score, sensitivity) {
     const { suspicious, likely } = sensitivities[normalizeSensitivity(sensitivity)];
@@ -5328,7 +5332,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     text: "",
     attachments: []
   };
-  var spoken = (label) => label === LABELS.safe ? "it stays low risk" : `that label is ${label}`;
+  var spoken = (label) => label === LABELS.safe ? "it stays below a warning" : `that label is ${label}`;
   function sensitivityExample(level) {
     const score = analyzeMessage(IP_EXAMPLE).score;
     const name = sensitivities[level]?.name ?? sensitivities.standard.name;
@@ -5359,6 +5363,18 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
   var PARTIAL_LABEL = "Not fully checked";
   function isPartial(result, { healthBroken = false } = {}) {
     return isChecked(result) && result.label === LABELS.safe && (healthBroken || (result.coverage ?? []).includes(SENDER_UNAVAILABLE));
+  }
+  var UNVOUCHED_ADVICE = "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
+  function unvouchedReason({ reason, site, moreSites }) {
+    if (reason === "attachment") return "an attachment";
+    if (reason === "weak") return "a weak warning sign";
+    return moreSites > 0 ? `links to ${site} and ${moreSites} more` : `a link to ${site}`;
+  }
+  function presentUnvouched(unvouched) {
+    return {
+      note: `First message from ${unvouched.sender}, with ${unvouchedReason(unvouched)}.`,
+      advice: UNVOUCHED_ADVICE
+    };
   }
   var AUTH_STATUS_LABELS = {
     pass: "Pass",
@@ -5396,6 +5412,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     const checked = isChecked(result);
     const label = result?.label ?? "Not checked";
     const risky2 = isWarning(label);
+    const isUnvouched = checked && shownLabel(result) === UNVOUCHED_LABEL;
     const level = sensitivities[sensitivity] ?? sensitivities.standard;
     const findings = result?.findings ?? [];
     const unverified = result?.unverifiedLinkCount ?? 0;
@@ -5406,9 +5423,10 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     const fold2 = risky2 && findings.length > FOLD_AFTER ? findings.filter(({ points }) => points < WEAK_POINTS) : [];
     const shown = findings.filter((finding) => !fold2.includes(finding));
     return {
-      risk: label.toLowerCase().replaceAll(" ", "-"),
+      risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
       label,
-      displayLabel: displayRiskLabel(label),
+      displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
+      unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,
       coverageNote: SUMMARY_NOTES.map((note) => result?.coverage?.find((text) => text === note)).find(Boolean) ?? "",
       // A low result above links that ask before opening says so beside the label.
       flaggedNote: checked && label === LABELS.safe && flaggedLinks > 0 ? flaggedLinks === 1 ? "1 link asks before opening" : `${flaggedLinks} links ask before opening` : "",
@@ -5439,6 +5457,10 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       chips
     };
   }
+  var COUNT_NAMES = {
+    [LABELS.safe]: () => "with no strong warning signs",
+    [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
+  };
 
   // src/ui/icons.js
   var SVG = "http://www.w3.org/2000/svg";
@@ -5540,6 +5562,10 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
         element(document2, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score })
       );
     }
+    if (view.unvouched && options.compact)
+      summary.append(
+        element(document2, "span", { className: "gpc-summary-note gpc-unvouched-note", text: view.unvouched.note })
+      );
     if (view.flaggedNote)
       summary.append(
         element(document2, "span", { className: "gpc-link-coverage gpc-flagged-note", text: view.flaggedNote })
@@ -5571,6 +5597,10 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     if (!result) return { mode: "summary", concise, authNote };
     const folded = options.foldDetails === true && view.why.length > 0;
     const privateText = (code, details) => !privateDetails && code === "header-reply-to" ? ["The Reply-To address differs from the From address."] : details;
+    if (view.unvouched) {
+      const { note, advice } = view.unvouched;
+      extra.append(element(document2, "p", { className: "gpc-unvouched-advice", text: `${note} ${advice}` }));
+    }
     if (view.why.length) {
       const why = element(document2, "p", { className: "gpc-why-line" });
       why.append(

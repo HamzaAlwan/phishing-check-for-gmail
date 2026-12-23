@@ -10,9 +10,9 @@ Eight short clips show what the extension does. Each is a drawn illustration of 
 
 ### A message with no warning signs
 
-The check runs as the message opens, and the extension then reads the message’s authentication headers by itself. The banner stays quiet: **Low risk in available checks**, with the SPF, DKIM and DMARC results under it.
+The check runs as the message opens, and the extension then reads the message’s authentication headers by itself. The banner stays quiet: **No strong warning signs**, with the SPF, DKIM and DMARC results under it.
 
-[![The inbox, then a message opens and its banner reads Low risk in available checks, 0 of 100. A moment later the authentication results appear under it: SPF, DKIM and DMARC pass.](docs/videos/low-risk.gif)](docs/videos/low-risk.mp4)
+[![The inbox, then a message opens and its banner reads No strong warning signs, 0 of 100. A moment later the authentication results appear under it: SPF, DKIM and DMARC pass.](docs/videos/low-risk.gif)](docs/videos/low-risk.mp4)
 
 ### A suspicious message
 
@@ -42,7 +42,7 @@ A triangle before a sender’s name marks a sender whose name claims a known bra
 
 Here the sender’s address is exactly right, so the local check finds nothing. The message’s authentication headers tell another story: SPF and DMARC failed, and the banner changes to **Suspicious**. The extension reads the headers by itself after the local check.
 
-[![A message from the bank’s real address opens with a low-risk result. The headers are read without a click, and the banner changes to Suspicious because SPF and DMARC failed.](docs/videos/headers.gif)](docs/videos/headers.mp4)
+[![A message from the bank’s real address opens with no strong warning signs. The headers are read without a click, and the banner changes to Suspicious because SPF and DMARC failed.](docs/videos/headers.gif)](docs/videos/headers.mp4)
 
 With **Check Gmail headers automatically** turned off in Settings, one click on **Check headers** reads them.
 
@@ -84,18 +84,20 @@ Short answers. The same questions are on the Settings page, under **Frequently a
 #### What happens when I open an email?
 
 1. The extension reads the open message in Chrome: the sender’s name and address, where the links really go, the wording, and the names of attached files.
-2. Local rules add points to a score out of 100. A banner above the message shows the result: **Low risk in available checks**, **Suspicious** or **Likely phishing**.
+2. Local rules add points to a score out of 100. A banner above the message shows the result: **No strong warning signs**, **Can’t vouch for this sender**, **Suspicious** or **Likely phishing**.
 3. The extension asks Gmail for the message’s authentication results (SPF, DKIM and DMARC) and adds them to the result.
 4. **Details** in the banner explains why, and what to do.
 5. If you set it up, **Review with AI** asks an AI model for a second opinion.
 
 Steps 1 to 4 run on their own in Automatic scan mode. In Manual scan mode, a check runs only when you start it. Step 3 follows **Check Gmail headers automatically** in **Settings → Local checks**. More: [How local checks work](docs/how-it-works.md#how-local-checks-work).
 
-#### Does “Low risk” mean the email is safe?
+#### Does “No strong warning signs” mean the email is safe?
 
-No. **Low risk in available checks** means the score stayed below the first warning level on what the extension could read.
+No. **No strong warning signs** means the score stayed below the first warning level on what the extension could read.
 
-The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 45% and High flagged 54%. Still take care with any request for a password, a payment or personal details.
+**Can’t vouch for this sender** means the same, and that the sender is new to you and the message has a link to another site, an attachment or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.
+
+The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 55% and High flagged 61%. Still take care with any request for a password, a payment or personal details.
 
 #### What does the extension not check?
 
@@ -181,7 +183,7 @@ That depends on the route you chose. The extension itself stores nothing about a
 
 - **Your settings:** synced with your Chrome profile.
 - **Trusted senders:** encrypted on this device. Edit the list in **Settings → Local checks**.
-- **Sender history:** scrambled (hashed) sender domains, not readable names. Delete it with **Clear sender history**.
+- **Sender history:** scrambled (hashed) sender domains and free mail addresses, not readable names. Delete it with **Clear sender history**.
 - **Feedback notes:** up to 40 notes with no sender, link or text. Delete them with **Clear notes**.
 - **Your AI key:** encrypted, and kept only until Chrome closes unless you choose to remember it. For a Local model or Own server, the server address is kept with it. Delete both with **Disconnect and forget**.
 

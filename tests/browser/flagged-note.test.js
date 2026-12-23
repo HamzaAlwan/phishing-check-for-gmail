@@ -19,7 +19,7 @@ for (const [count, links, text] of [
     await withFixture(
       async ({ gmail }) => {
         const banner = gmail.locator(".gpc-banner");
-        await banner.locator(".gpc-label", { hasText: "Low risk in available checks" }).waitFor();
+        await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
         await gmail.waitForFunction(() => document.querySelectorAll("a[data-gpc-flag]").length > 0);
         await banner.locator(".gpc-summary .gpc-flagged-note", { hasText: text }).waitFor();
         assert.equal(await banner.locator(".gpc-summary .gpc-flagged-note").count(), 1);

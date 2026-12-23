@@ -288,7 +288,7 @@ test("the picker shows number, verdict and sender, and an unchosen thread opens 
   const view = presentPopup({ connection: "live", messages, mode: "automatic", selectedId: "b", ai });
   assert.deepEqual(
     view.options.map(({ label }) => label),
-    ["1 · Low risk · Ada", "2 · Likely phishing · PayPal Support", "3 · Suspicious · Cy"],
+    ["1 · No strong signs · Ada", "2 · Likely phishing · PayPal Support", "3 · Suspicious · Cy"],
   );
   assert.equal(chooseSelection(messages, undefined, { id: "", latest: undefined }).id, "b");
   assert.equal(chooseSelection(messages, undefined, { id: "a", latest: undefined, locked: true }).id, "a");

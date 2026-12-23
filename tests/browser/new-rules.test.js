@@ -65,7 +65,7 @@ test("an address typed into the sender name is Suspicious and both addresses are
       "<p>The walk starts at nine on Saturday.</p>",
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
     },
   );
 });
@@ -111,7 +111,7 @@ test("a brand name, a password request and a sign-in link on a page anyone can p
       `<p>The project notes are on <a id="page" href="https://notes-team.github.io/handbook/">our handbook site</a>.</p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
       assert.equal(await gmail.locator("#page").getAttribute("data-gpc-flag"), null);
     },
   );
@@ -126,7 +126,7 @@ test("a link through a redirect page is judged by where it ends, and the warning
     ),
     async ({ gmail }) => {
       const { label, text } = await banner(gmail);
-      assert.notEqual(label, "Low risk in available checks");
+      assert.notEqual(label, "No strong warning signs");
       assert.match(text, /paypal-restore\.example/u);
       const seen = await clickWarning(gmail, "hop");
       assert.equal(seen.domain, "paypal-restore.example");
@@ -156,7 +156,7 @@ test("a link through VK's away page is judged by where it ends; a link to a VK g
       `<p>Photos from the hike are in <a id="group" href="https://vk.com/hikingclub">our group</a>.</p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
       assert.equal(await gmail.locator("#group").getAttribute("data-gpc-flag"), null);
     },
   );
@@ -184,7 +184,7 @@ test("a password request with a sign-in link to a Typeform form is Likely phishi
       `<p>Thanks for joining the meetup! Tell us how it went in two minutes: <a id="survey" href="https://contoso.typeform.com/to/xY7kQ2">Take the survey</a></p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
       assert.equal(await gmail.locator("#survey").getAttribute("data-gpc-flag"), null);
     },
   );
@@ -210,7 +210,7 @@ test("a gift-card request in a Square invoice is Suspicious and says the sender 
       `<p>Contoso Lawn Care sent you an invoice for $180.00. Message: Thanks for choosing us, see you next month.</p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
     },
   );
 });
@@ -237,7 +237,7 @@ test("a document-labelled link to a program file is Suspicious and the click ask
       `<p><a id="doc" href="https://docs.example.org/guide/install.html">Read the documentation</a></p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
       assert.equal(await gmail.locator("#doc").getAttribute("data-gpc-flag"), null);
     },
   );
@@ -263,7 +263,7 @@ test("a callback scam relayed by a genuine invoicing service is Suspicious and s
       `<p>You sent a payment of $12.00 to Corner Bakery. It may take a few minutes to appear in your account.</p>`,
     ),
     async ({ gmail }) => {
-      assert.equal((await banner(gmail)).label, "Low risk in available checks");
+      assert.equal((await banner(gmail)).label, "No strong warning signs");
     },
   );
 });

@@ -19,7 +19,7 @@ test("agreement with the local check is stated, and a disagreement names the loc
   });
   assert.deepEqual(verdictView({ verdict: "likely-phishing", reason: "Bad.", localLabel: "Safe" }).agreement, {
     agrees: false,
-    text: "Local check: Low risk in available checks",
+    text: "Local check: No strong warning signs",
   });
   assert.equal(verdictView({ verdict: "uncertain", reason: "Unclear.", localLabel: "Safe" }).agreement, null);
   assert.equal(verdictView({ verdict: "suspicious", reason: "Odd.", localLabel: undefined }).agreement, null);

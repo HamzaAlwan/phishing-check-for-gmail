@@ -48,7 +48,9 @@ const ruleRows = (await readDoc("../docs/rules.md"))
 
 test("the docs describe one feedback button and autosaved settings", () => {
   assert.ok(
-    howItWorks.includes("one feedback button (**Missed phishing** on a low-risk result, **False alarm** otherwise)"),
+    howItWorks.includes(
+      "one feedback button (**Missed phishing** on a result without a warning, **False alarm** otherwise)",
+    ),
   );
   for (const text of [readme, howItWorks]) assert.ok(!text.includes("save the mode"));
 });

@@ -93,13 +93,13 @@
           <section id="sender-history" class="settings-panel" aria-labelledby="history-title" tabindex="-1">
             <div class="settings-heading">
               <h2 id="history-title">Sender history</h2>
-              <p class="hint">To spot a first message from a new sender domain, this device keeps up to 2,000 sender domains as salted hashes, not readable names. It stays in local storage, is never synced or sent, and only strengthens other warnings. It starts counting after two weeks of use.</p>
+              <p class="hint">To spot a first message from a new sender, this device keeps up to 2,000 sender domains and 500 addresses on free mail services as salted hashes, not readable names. It stays in local storage and is never synced or sent. It strengthens other warnings and decides when a result says Can’t vouch for this sender. It starts counting after two weeks of use.</p>
             </div>
             <div class="actions">
               <button id="clear-history" class="secondary-button" type="button">Clear sender history</button>
             </div>
             <div id="history-confirmation" class="notes-confirmation" role="group" aria-labelledby="history-prompt" hidden>
-              <p id="history-prompt">Clear the sender history on this device? First messages from new domains are recognised again only after two more weeks of use.</p>
+              <p id="history-prompt">Clear the sender history on this device? First messages from new senders are recognised again only after two more weeks of use.</p>
               <div class="actions">
                 <button id="cancel-history" class="text-button" type="button">Cancel</button>
                 <button id="confirm-history" class="secondary-button" type="button">Confirm clear</button>
@@ -259,7 +259,7 @@
             <div class="faq-answer">
               <ol>
                 <li>The extension reads the open message in Chrome: the sender’s name and address, where the links really go, the wording, and the names of attached files.</li>
-                <li>Local rules add points to a score out of 100. A banner above the message shows the result: <strong>Low risk in available checks</strong>, <strong>Suspicious</strong> or <strong>Likely phishing</strong>.</li>
+                <li>Local rules add points to a score out of 100. A banner above the message shows the result: <strong>No strong warning signs</strong>, <strong>Can’t vouch for this sender</strong>, <strong>Suspicious</strong> or <strong>Likely phishing</strong>.</li>
                 <li>The extension asks Gmail for the message’s authentication results (SPF, DKIM and DMARC) and adds them to the result.</li>
                 <li><strong>Details</strong> in the banner explains why, and what to do.</li>
                 <li>If you set it up, <strong>Review with AI</strong> asks an AI model for a second opinion.</li>
@@ -268,10 +268,11 @@
             </div>
           </details>
           <details class="faq-item">
-            <summary>Does “Low risk” mean the email is safe?</summary>
+            <summary>Does “No strong warning signs” mean the email is safe?</summary>
             <div class="faq-answer">
-              <p>No. <strong>Low risk in available checks</strong> means the score stayed below the first warning level on what the extension could read.</p>
-              <p>The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 45% and High flagged 54%. Still take care with any request for a password, a payment or personal details.</p>
+              <p>No. <strong>No strong warning signs</strong> means the score stayed below the first warning level on what the extension could read.</p>
+              <p><strong>Can’t vouch for this sender</strong> means the same, and that the sender is new to you and the message has a link to another site, an attachment or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.</p>
+              <p>The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 55% and High flagged 61%. Still take care with any request for a password, a payment or personal details.</p>
             </div>
           </details>
           <details class="faq-item">
@@ -381,7 +382,7 @@
               <ul>
                 <li><strong>Your settings:</strong> synced with your Chrome profile.</li>
                 <li><strong>Trusted senders:</strong> encrypted on this device. Edit the list in <strong>Local checks</strong>.</li>
-                <li><strong>Sender history:</strong> scrambled (hashed) sender domains, not readable names. Delete it with <strong>Clear sender history</strong>.</li>
+                <li><strong>Sender history:</strong> scrambled (hashed) sender domains and free mail addresses, not readable names. Delete it with <strong>Clear sender history</strong>.</li>
                 <li><strong>Feedback notes:</strong> up to 40 notes with no sender, link or text. Delete them with <strong>Clear notes</strong>.</li>
                 <li><strong>Your AI key:</strong> encrypted, and kept only until Chrome closes unless you choose to remember it. For a Local model or Own server, the server address is kept with it. Delete both with <strong>Disconnect and forget</strong>.</li>
               </ul>
