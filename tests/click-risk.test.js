@@ -252,3 +252,26 @@ test("on a warning the strong findings alone decide which links ask", () => {
   assert.equal(warned[0].kind, "mismatch");
   assert.equal(warned[1], null);
 });
+
+test("a new sender's own sign-in or document link alone leaves the message unvouched, and that link asks", () => {
+  for (const text of ["Sign in to listen", "View document"]) {
+    const { result, warned } = newSenderWarnings([{ text, href: "https://acme-billing.example/s/1" }]);
+    assert.deepEqual(result.unvouched, { sender: "acme-billing.example", reason: "action" }, text);
+    assert.equal(warned[0]?.kind, "new-sender", text);
+  }
+});
+
+test("in the inbox corpus, a result that names an action link has a link that asks", async () => {
+  const { inboxCorpus } = await import("./fixtures/corpus-inbox.js");
+  let checked = 0;
+  for (const { id, snapshot, ownAddress } of inboxCorpus) {
+    const result = analyzeMessage(snapshot, { ownAddress, firstContact: true, firstAddress: true });
+    if (result.unvouched?.reason !== "action") continue;
+    checked++;
+    const asking = snapshot.links.filter((link) =>
+      linkWarning(link, result, { senderAddress: snapshot.sender.address }),
+    );
+    assert.ok(asking.length > 0, id);
+  }
+  assert.ok(checked >= 3, "the corpus holds own-site action links");
+});
