@@ -78,6 +78,7 @@ import { defaultCatalog } from "./detection/catalog.js";
 import { isFreeMail } from "./detection/unvouched.js";
 import { AUTO_HEADER_LIMIT, autoHeaderWanted, createLimiter } from "./session/header-triggers.js";
 import { detailsCollapsed } from "./session/details.js";
+import { isBannerSilent } from "./session/silence.js";
 import {
   HISTORY_KEY,
   RECORD_CONTACT,
@@ -839,6 +840,7 @@ function announceNext(state) {
 
 // A check the user asked for: announced, opened, made the latest, and published.
 function checkNow(state, { score = true, focus = false } = {}) {
+  state.hasAsked = true;
   announceNext(state);
   if (score) scoreState(state, readMessage(state.message));
   state.announce = false;
@@ -889,6 +891,7 @@ const detailsClosed = (state) => detailsCollapsed(state.details, bannerView(stat
 
 function applyChrome(state) {
   const view = bannerView(state);
+  state.host.hidden = isBannerSilent(view, { mode: settings.mode, hasAsked: state.hasAsked });
   const collapsed = detailsCollapsed(state.details, view);
   // Written for the stylesheet only; nothing reads it back.
   state.host.dataset.collapsed = collapsed ? "true" : "false";
@@ -1047,6 +1050,8 @@ function createState(message) {
     noteRow: null,
     // "auto", "open" or "closed": see detailsCollapsed (src/session/details.js).
     details: "auto",
+    // The reader asked for this message's check, so its banner shows whatever the result (src/session/silence.js).
+    hasAsked: false,
     ...createCheck(),
   };
   region.id = "gpc-details-" + state.id;
@@ -1497,6 +1502,11 @@ extensionContext.call((api) =>
     ) {
       reconcile();
       const state = activeStates.find(({ id }) => id === request.messageId);
+      if (state) {
+        // The reader comes back from the import page to see this message's result.
+        state.hasAsked = true;
+        applyChrome(state);
+      }
       state?.host.scrollIntoView({ block: "nearest" });
       respond(Boolean(state));
       return;

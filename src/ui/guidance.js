@@ -323,6 +323,10 @@ export function presentedLabel(result, options = {}) {
   return isPartial(result, options) ? LABELS.unable : (shownLabel(result) ?? "Not checked");
 }
 
+// Said with every result that carries no warning, where the reader asks for it (the popup, opened details): what the
+// rules never read, so the absence of a warning is not taken for a clean bill.
+export const NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
+
 const UNVOUCHED_ADVICE =
   "If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.";
 
@@ -354,13 +358,14 @@ export const AUTH_STATUS_LABELS = {
 };
 
 // One sentence for a full set of read results: "passed", or only the checks that did not pass.
-// On a warning a pass must not reassure, so it repeats the results row's own caution.
-function authResultSentence(authentication, { risky }) {
+// A pass must never reassure, with or without a warning: a scammer's own domain passes too, and a bare "passed" on
+// phishing the rules miss reads as an all-clear. So it repeats the results row's own caution.
+const AUTH_PASSED = "Authentication passed, but that alone does not make an email safe.";
+function authResultSentence(authentication) {
   const methods = authentication?.methods ?? [];
   if (!methods.length) return "";
   const failed = methods.filter(({ status }) => status !== "pass");
-  if (!failed.length)
-    return risky ? "Authentication passed, but that alone does not make an email safe." : "Authentication passed.";
+  if (!failed.length) return AUTH_PASSED;
   return (
     "Authentication did not pass: " +
     failed.map(({ method, status }) => method.toUpperCase() + " " + AUTH_STATUS_LABELS[status]).join(", ") +
@@ -392,7 +397,7 @@ export function presentResult(
   const findings = result?.findings ?? [];
   const unverified = result?.unverifiedLinkCount ?? 0;
   const authentication = result?.authentication ?? null;
-  const authResult = authResultSentence(authentication, { risky });
+  const authResult = authResultSentence(authentication);
   const otherDomain = findings.find(({ code }) => code === "header-other-domain");
   const authPrompt = !checked
     ? ""
@@ -430,7 +435,8 @@ export function presentResult(
         : unverified === 1
           ? "Link destination unverified"
           : `${unverified} link destinations unverified`,
-    score: checked ? result.score + " / 100" : "",
+    // A score of 0 beside a result without a warning reads as "safe", so only a score with something behind it shows.
+    score: checked && (risky || result.score > 0) ? result.score + " / 100" : "",
     scoreParts: result?.scoreParts ?? null,
     collapsed: checked && label === LABELS.safe,
     expandable: checked && (risky || label === LABELS.safe),
@@ -438,6 +444,7 @@ export function presentResult(
     cuts: { suspicious: level.suspicious, likely: level.likely },
     coverage: result?.coverage ?? [],
     emptyRules: checked && findings.length === 0 && (result.coverage?.length ?? 0) === 0,
+    limits: checked && !risky ? NOT_CHECKED : "",
     groups: groupFindings(shown),
     weak: fold.length
       ? {
@@ -465,16 +472,17 @@ export function presentResult(
 
 // How a count of each label reads in the thread summary; the other labels read as themselves, in lower case.
 const COUNT_NAMES = {
-  [LABELS.safe]: () => "with no strong warning signs",
   [UNVOUCHED_LABEL]: (count) => (count === 1 ? "new sender" : "new senders"),
 };
 
-// One entry per label present in a thread, worst first: { label, count, text }.
+// One entry per label present in a thread that has something to show, worst first: { label, count, text }. Messages
+// without a warning are not counted: their banner stays out of the page (src/session/silence.js), and a count of
+// them would read as an all-clear.
 export function threadCounts(labels) {
   if (!Array.isArray(labels) || labels.length < 2) return [];
   const counts = new Map();
   for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
-  const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, UNVOUCHED_LABEL, LABELS.safe, "Not checked"];
+  const order = [LABELS.likely, LABELS.suspicious, LABELS.unable, UNVOUCHED_LABEL, "Not checked"];
   return order
     .filter((label) => counts.has(label))
     .map((label) => {

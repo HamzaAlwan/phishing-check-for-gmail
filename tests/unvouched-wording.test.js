@@ -45,13 +45,13 @@ test("a result that was not fully checked stays so for a new sender", () => {
   assert.equal(presentedLabel({ ...linked, coverage: [SENDER_UNAVAILABLE] }), LABELS.unable);
 });
 
-test("the thread summary counts new senders between unable to check and the quiet results", () => {
+test("the thread summary counts new senders after unable to check, and leaves the quiet results out", () => {
   const labels = [quiet, linked, quiet].map((result) => presentedLabel(result));
-  assert.equal(threadRollup(labels), "1 new sender, 2 with no strong warning signs");
+  assert.equal(threadRollup(labels), "1 new sender");
   assert.equal(threadRollup([UNVOUCHED_LABEL, UNVOUCHED_LABEL]), "2 new senders");
   assert.equal(
     threadRollup([...labels, LABELS.unable, LABELS.likely]),
-    "1 likely phishing, 1 unable to check, 1 new sender, 2 with no strong warning signs",
+    "1 likely phishing, 1 unable to check, 1 new sender",
   );
   assert.deepEqual(badgeFor([UNVOUCHED_LABEL]), { level: "" });
 });

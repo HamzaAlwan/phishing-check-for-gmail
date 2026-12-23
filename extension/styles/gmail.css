@@ -173,6 +173,11 @@
 .gpc-banner .gpc-extra > :first-child {
   margin-top: 0;
 }
+/* A result with nothing to act on draws no banner (src/session/silence.js); `display: block` above would show it. */
+.gpc-banner[hidden] {
+  display: none;
+}
+
 .gpc-banner .gpc-button[hidden] {
   display: none;
 }

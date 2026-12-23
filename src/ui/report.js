@@ -44,8 +44,9 @@ export function renderReport(container, result, options = {}) {
     label.prepend(icon(document, view.risk, "gpc-icon gpc-label-icon"));
   }
   summary.append(label);
-  // The score stays beside the label, at one size, open or closed (banner and popup warnings).
-  if ((options.compact || (options.foldDetails && view.why.length)) && view.score) {
+  // The score stays beside a warning's label, at one size, open or closed (banner and popup). A result without a
+  // warning keeps a score it may have for its details: beside the label a low number reads as "safe".
+  if ((options.compact || options.foldDetails) && view.score && view.why.length) {
     summary.append(
       element(document, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score }),
     );
@@ -126,6 +127,7 @@ export function renderReport(container, result, options = {}) {
     extra.append(guidance);
   }
   if (view.emptyRules) extra.append(element(document, "p", { className: "gpc-note", text: "No matching rules." }));
+  if (view.limits) extra.append(element(document, "p", { className: "gpc-note gpc-limits", text: view.limits }));
   if (!options.compact && view.sender) {
     const from = element(document, "p", { className: "gpc-from" });
     from.append(element(document, "span", { text: "From " }));

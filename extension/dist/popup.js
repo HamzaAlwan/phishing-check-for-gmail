@@ -1381,12 +1381,12 @@
     hardfail: "Hard fail",
     unavailable: "Unavailable"
   };
-  function authResultSentence(authentication, { risky }) {
+  var AUTH_PASSED = "Authentication passed, but that alone does not make an email safe.";
+  function authResultSentence(authentication) {
     const methods = authentication?.methods ?? [];
     if (!methods.length) return "";
     const failed = methods.filter(({ status }) => status !== "pass");
-    if (!failed.length)
-      return risky ? "Authentication passed, but that alone does not make an email safe." : "Authentication passed.";
+    if (!failed.length) return AUTH_PASSED;
     return "Authentication did not pass: " + failed.map(({ method, status }) => method.toUpperCase() + " " + AUTH_STATUS_LABELS[status]).join(", ") + ".";
   }
   function presentResult(result, { sensitivity: sensitivity2 = "standard", sender = null, chips = [], healthBroken = false, flaggedLinks = 0 } = {}) {
@@ -1410,7 +1410,7 @@
     const findings = result?.findings ?? [];
     const unverified = result?.unverifiedLinkCount ?? 0;
     const authentication = result?.authentication ?? null;
-    const authResult = authResultSentence(authentication, { risky });
+    const authResult = authResultSentence(authentication);
     const otherDomain = findings.find(({ code }) => code === "header-other-domain");
     const authPrompt = !checked ? "" : !authentication ? "Authentication was not checked." : authentication.binding === "weak" ? "Imported headers are informational." : authentication.methods.every(({ status }) => status === "unavailable") ? authentication.context === "unavailable" ? "Authentication unavailable: no single Gmail report was found for this message." : "Authentication results unavailable." : otherDomain?.domains?.length && otherDomain.fromDomain ? `Authentication passed for ${otherDomain.domains.join(" and ")}, not for ${otherDomain.fromDomain}.` : authentication.methods.some(({ status }) => status === "unavailable") ? "Some authentication results unavailable." : authResult;
     const fold = risky && findings.length > FOLD_AFTER ? findings.filter(({ points }) => points < WEAK_POINTS) : [];
@@ -1424,7 +1424,8 @@
       // A low result above links that ask before opening says so beside the label.
       flaggedNote: checked && label === LABELS.safe && flaggedLinks > 0 ? flaggedLinks === 1 ? "1 link asks before opening" : `${flaggedLinks} links ask before opening` : "",
       linkCoverage: unverified === 0 ? "" : unverified === 1 ? "Link destination unverified" : `${unverified} link destinations unverified`,
-      score: checked ? result.score + " / 100" : "",
+      // A score of 0 beside a result without a warning reads as "safe", so only a score with something behind it shows.
+      score: checked && (risky || result.score > 0) ? result.score + " / 100" : "",
       scoreParts: result?.scoreParts ?? null,
       collapsed: checked && label === LABELS.safe,
       expandable: checked && (risky || label === LABELS.safe),
@@ -1451,7 +1452,6 @@
     };
   }
   var COUNT_NAMES = {
-    [LABELS.safe]: () => "with no strong warning signs",
     [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
   };
   function itSummary(result, options = {}) {
@@ -1561,7 +1561,7 @@
       label.prepend(icon(document2, view.risk, "gpc-icon gpc-label-icon"));
     }
     summary.append(label);
-    if ((options.compact || options.foldDetails && view.why.length) && view.score) {
+    if ((options.compact || options.foldDetails) && view.score && view.why.length) {
       summary.append(
         element(document2, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score })
       );

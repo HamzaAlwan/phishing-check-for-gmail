@@ -141,7 +141,7 @@ test("known results are stated in the summary, naming only the checks that did n
   const view = (result, statuses) =>
     presentResult({ ...result, authentication: { source: "From Gmail", context: "gmail", methods: statuses } });
   const passed = view(safe, methods("pass", "pass", "pass"));
-  assert.equal(passed.authPrompt, "Authentication passed.");
+  assert.equal(passed.authPrompt, "Authentication passed, but that alone does not make an email safe.");
   assert.equal(passed.authPromptRepeatsRow, true);
   assert.equal(view(safe, methods("pass", "pass", "fail")).authPrompt, "Authentication did not pass: DMARC Fail.");
   assert.equal(
@@ -152,8 +152,8 @@ test("known results are stated in the summary, naming only the checks that did n
     view(suspicious, methods("none", "neutral", "fail")).authPrompt,
     "Authentication did not pass: SPF None, DKIM Neutral, DMARC Fail.",
   );
-  // On a warning, passing checks must not read as reassurance.
-  for (const label of ["Suspicious", "Likely phishing"]) {
+  // Passing checks must not read as reassurance, with or without a warning.
+  for (const label of ["Safe", "Suspicious", "Likely phishing"]) {
     assert.equal(
       view({ ...suspicious, label }, methods("pass", "pass", "pass")).authPrompt,
       "Authentication passed, but that alone does not make an email safe.",
@@ -172,7 +172,7 @@ test("known results are stated in the summary, naming only the checks that did n
 
 test("the thread rollup and toolbar badge use labels only", () => {
   assert.equal(threadRollup(["Safe"]), "");
-  assert.equal(threadRollup(["Safe", "Safe", "Suspicious"]), "1 suspicious, 2 with no strong warning signs");
+  assert.equal(threadRollup(["Safe", "Safe", "Suspicious"]), "1 suspicious");
   assert.equal(threadRollup(["Not checked", "Likely phishing"]), "1 likely phishing, 1 not checked");
   assert.deepEqual(badgeFor(["Safe", "Suspicious"]), { level: "suspicious" });
   assert.deepEqual(badgeFor(["Likely phishing"]), { level: "likely" });
@@ -381,7 +381,7 @@ test("a low result without the sender address, or while checks are not running, 
   }
   assert.equal(
     threadRollup([presentedLabel(noSender), presentedLabel(safe)]),
-    "1 unable to check, 1 with no strong warning signs",
+    "1 unable to check",
   );
   assert.equal(presentResult(safe).displayLabel, "No strong warning signs");
   // A warning keeps its warning.

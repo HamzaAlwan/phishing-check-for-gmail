@@ -948,7 +948,6 @@
     unavailable: "Unavailable"
   };
   var COUNT_NAMES = {
-    [LABELS.safe]: () => "with no strong warning signs",
     [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
   };
 
