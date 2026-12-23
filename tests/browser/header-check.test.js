@@ -2,7 +2,7 @@
 // top bar moves.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { thread, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, thread, withFixture } from "./harness.js";
 
 const source = [
   "Received: from relay.shop.example by mx.google.com with ESMTPS id fixture; Sun, 22 Nov 2026 06:00:02 +0000",
@@ -27,7 +27,11 @@ test("checking headers keeps focus on the button and shows Headers retrieved onc
         },
       );
       const banner = gmail.locator(".gpc-banner");
+      await assertSilent(banner);
+      await askForCheck(context);
       await banner.locator(".gpc-label").waitFor();
+      // The banner's opening motion ends before the label's place is noted.
+      await gmail.waitForFunction(() => document.getAnimations().length === 0);
       const labelTop = () =>
         banner.locator(".gpc-label").evaluate((node) => Math.round(node.getBoundingClientRect().top));
       const before = await labelTop();
@@ -71,6 +75,7 @@ test("a failed automatic header check stays calm; a failed check the user asked 
   await withFixture(
     async ({ gmail, context }) => {
       let reads = 0;
+      // Calm: the failure brings no banner onto a quiet message.
       await context.route(
         (url) => ["om", "att"].includes(url.searchParams.get("view")),
         (route) => {
@@ -87,8 +92,11 @@ test("a failed automatic header check stays calm; a failed check the user asked 
       );
       assert.ok(reads > 0, "the automatic check asked Gmail");
       await banner.getByText("Authentication was not checked.", { exact: true }).waitFor({ state: "attached" });
+      await assertSilent(banner);
       assert.equal(await button.textContent(), "Check headers");
       assert.equal(await banner.locator(".gpc-feedback").textContent(), "");
+      await askForCheck(context);
+      await button.waitFor();
       assert.equal(await banner.getByRole("button", { name: "Import Gmail headers", exact: true }).isVisible(), false);
 
       await button.click();
