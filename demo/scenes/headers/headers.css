@@ -14,3 +14,30 @@
   height: 880px;
   box-shadow: var(--ss-shadow-hero);
 }
+
+/* The banner's place: closed until the headers warn. The message column's gap above the banner is inside the slot, so a
+   closed slot takes no room. */
+.sc-headers .mc-ext {
+  padding-top: 0;
+}
+.sc-headers .hd-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.sc-headers .hd-slot[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 420ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 260ms ease 160ms;
+}
+.sc-headers .hd-slot__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.sc-headers .hd-slot__clip > * {
+  margin-top: 14px;
+}
