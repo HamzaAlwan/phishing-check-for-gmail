@@ -4419,6 +4419,39 @@
     return findings;
   }
 
+  // src/detection/unvouched.js
+  var MAX_WEB_LINKS = 8;
+  var isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
+  function isFreeMail(domain, catalog) {
+    return catalog.freeMail?.has(domain?.organization) === true;
+  }
+  function isOwnSender({ address, domain, ownAddress, catalog }) {
+    if (!ownAddress) return false;
+    if (address === ownAddress.trim().toLowerCase()) return true;
+    return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
+  }
+  function sitesElsewhere({ links, domain, catalog }) {
+    if (!Array.isArray(links) || links.filter(isWebLink).length > MAX_WEB_LINKS) return [];
+    const destinations = unrelatedDestinations(links.filter(isWebLink), catalog, [domain.organization]);
+    return [...new Set(destinations.map(({ organization }) => organization))];
+  }
+  function reasonToAct({ links, attachments, score, domain, catalog }) {
+    const [site, ...more] = sitesElsewhere({ links, domain, catalog });
+    if (site) return { reason: "link", site, moreSites: more.length };
+    if (attachments?.length > 0) return { reason: "attachment" };
+    return score > 0 ? { reason: "weak" } : null;
+  }
+  function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
+    if (!domain) return null;
+    const address = snapshot.sender.address.trim().toLowerCase();
+    const isFree = isFreeMail(domain, catalog);
+    const isNew = isFree ? firstAddress : firstContact;
+    if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+    const { links, attachments } = snapshot;
+    const reason = reasonToAct({ links, attachments, score, domain, catalog });
+    return reason && { sender: isFree ? address : domain.organization, ...reason };
+  }
+
   // src/detection/analyze.js
   var MIN_OWN_LABEL = 4;
   function knownDomainBrands(catalog, allowlist, ownAddress) {
@@ -4596,7 +4629,16 @@
   function dmarcPassed(headers) {
     return gmailReported(headers) && (headers.methods ?? []).some(({ method, status }) => method === "dmarc" && status === "pass");
   }
-  function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, { catalog = defaultCatalog, sensitivity, allowlist, headers, ownAddress, firstContact = false, threadAddresses } = {}) {
+  function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, {
+    catalog = defaultCatalog,
+    sensitivity,
+    allowlist,
+    headers,
+    ownAddress,
+    firstContact = false,
+    firstAddress = false,
+    threadAddresses
+  } = {}) {
     let signIns;
     const refuseExemption = (claimed) => (signIns ??= signInDestinations(links ?? [], catalog)).some(
       (organization) => !claimed.domains.includes(organization)
@@ -4636,6 +4678,13 @@
         details: ["This is the first message from " + domain.organization + " this device has seen."]
       });
     }
+    const addressFindings = firstAddress && isFreeMail(domain, catalog) ? [
+      {
+        code: "sender-first-contact-address",
+        points: 0,
+        details: [`This is the first message from ${sender.address.trim().toLowerCase()} this device has seen.`]
+      }
+    ] : [];
     const {
       findings: contentFindings,
       bodyBrand,
@@ -4722,6 +4771,7 @@
       ownMismatch.points = 25;
     const baseFindings = [
       ...senderFindings,
+      ...addressFindings,
       ...alertFindings,
       ...linkFindings,
       ...contentFindings,
@@ -4773,10 +4823,14 @@
       100,
       Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
     );
+    const label = riskLabel(score, sensitivity);
+    const snapshot = { sender, links, attachments };
+    const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
       status: STATUS.checked,
       score,
-      label: riskLabel(score, sensitivity),
+      label,
+      ...unvouched && { unvouched },
       coverage,
       ...linkCoverage,
       findings,
@@ -5199,6 +5253,7 @@
     "sender-own-address": "The display name shows your own address, a trick to make the message look internal.",
     "sender-own-organization": "The display name uses your organisation’s name, but the address is outside it.",
     "sender-first-contact": "This device hasn’t seen mail from this domain before. On its own that is normal.",
+    "sender-first-contact-address": "This device hasn’t seen mail from this address before. Anyone can open an account on a free mail service.",
     "sender-brand-regional": "The sender uses a known organization’s name on a country domain this check doesn’t list. Many are the organization’s own sites.",
     "sender-name-address": "Many mail apps show only the name, so an address typed into the name can pass for the real sender. The address after it is who sent the message.",
     "sender-relay-platform": "The sender is genuine, the content was written by someone else. Services like this deliver invoices, shares and signature requests that anyone can write, so only the wording can show a scam.",
@@ -5260,6 +5315,7 @@
     "sender-own-address": "your address as the name",
     "sender-own-organization": "your organisation’s name",
     "sender-first-contact": "first message from this domain",
+    "sender-first-contact-address": "first message from this address",
     "sender-brand-regional": "unlisted country domain",
     "sender-name-address": "another address in the name",
     "sender-relay-platform": "genuine service, third-party text",
@@ -7692,10 +7748,18 @@
   function validHistory(value) {
     return Boolean(value) && value.version === 1 && typeof value.salt === "string" && Number.isFinite(value.startedAt) && Boolean(value.entries) && typeof value.entries === "object" && !Array.isArray(value.entries);
   }
+  function isFirst(entries, key, messageKey) {
+    const entry = entries?.[key];
+    return !entry || entry.first === messageKey;
+  }
   function isFirstContact(history, key, messageKey, now) {
     if (!validHistory(history) || now - history.startedAt < WARMUP_MS) return false;
-    const entry = history.entries[key];
-    return !entry || entry.first === messageKey;
+    return isFirst(history.entries, key, messageKey);
+  }
+  function isFirstAddress(history, key, messageKey, now) {
+    if (!validHistory(history) || !Number.isFinite(history.addressesSince)) return false;
+    if (now - history.addressesSince < WARMUP_MS) return false;
+    return isFirst(history.addresses, key, messageKey);
   }
 
   // src/detection/list-verdict.js
@@ -8530,20 +8594,23 @@
     state.headerNotice.textContent = quiet ? "" : status?.text ?? "";
     if (kind === "error" && state.headerNotice === document.activeElement) state.headerButton.focus();
   }
+  var NOT_FIRST = { firstContact: false, firstAddress: false };
   var firstContacts = /* @__PURE__ */ new Map();
   var historyLookups = Promise.resolve();
   function firstContactFor(state, snapshot) {
-    const organization = senderDomain(snapshot?.sender?.address)?.organization;
+    const domain = senderDomain(snapshot?.sender?.address);
     const id = state.message?.id;
-    if (!organization || !id) return false;
-    const cacheKey = organization + "\n" + id;
+    if (!domain?.organization || !id) return NOT_FIRST;
+    const { organization } = domain;
+    const address = isFreeMail(domain, defaultCatalog) ? snapshot.sender.address.trim().toLowerCase() : null;
+    const cacheKey = (address ?? organization) + "\n" + id;
     if (!firstContacts.has(cacheKey)) {
-      firstContacts.set(cacheKey, false);
-      historyLookups = historyLookups.then(() => resolveFirstContact(state, cacheKey, organization, id));
+      firstContacts.set(cacheKey, NOT_FIRST);
+      historyLookups = historyLookups.then(() => resolveFirstContact(state, { cacheKey, organization, address, id }));
     }
     return firstContacts.get(cacheKey);
   }
-  async function resolveFirstContact(state, cacheKey, organization, id) {
+  async function resolveFirstContact(state, { cacheKey, organization, address, id }) {
     try {
       const now = Date.now();
       const stored = (await extensionContext.request((api) => api.storage.local.get(HISTORY_KEY)))[HISTORY_KEY];
@@ -8551,10 +8618,13 @@
       const salt = known?.salt ?? crypto.randomUUID();
       const key = await contactKey(salt, organization);
       const messageKey = await contactKey(salt, "msg:" + id);
-      const first = isFirstContact(known, key, messageKey, now);
-      if (await toWorker({ type: RECORD_CONTACT, entry: { salt, key, messageKey } }) !== true) return;
-      firstContacts.set(cacheKey, first);
-      if (first && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
+      const addressKey = address ? await contactKey(salt, "addr:" + address) : void 0;
+      const firstContact = isFirstContact(known, key, messageKey, now);
+      const firstAddress = Boolean(addressKey) && isFirstAddress(known, addressKey, messageKey, now);
+      const entry = { salt, key, messageKey, ...addressKey && { addressKey } };
+      if (await toWorker({ type: RECORD_CONTACT, entry }) !== true) return;
+      firstContacts.set(cacheKey, { firstContact, firstAddress });
+      if ((firstContact || firstAddress) && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
     } catch {
     }
   }
@@ -8570,7 +8640,7 @@
       headers: state.headers,
       ownAddress: parseOwnAddress(document.title) ?? void 0,
       threadAddresses: earlierSenders.get(state.message.root) ?? [],
-      firstContact: firstContactFor(state, snapshot)
+      ...firstContactFor(state, snapshot)
     });
     health = recordCheckOutcome(health, state.message.id || state.id, result.failed === true);
     const keepAi = Boolean(

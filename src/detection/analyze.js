@@ -23,6 +23,7 @@ import { checkThreadLookalike } from "./thread.js";
 import { borrowedScripts, mixedScript, mixedScriptDetail, mixedWords } from "./scripts.js";
 import { relayPlatform } from "./relays.js";
 import { checkGmailAlert } from "./gmail-alert.js";
+import { isFreeMail, unvouchedSender } from "./unvouched.js";
 
 const MIN_OWN_LABEL = 4;
 
@@ -293,10 +294,20 @@ function dmarcPassed(headers) {
 //   4. The one late change: `link-own-domain-mismatch` scores 12 in links.js and is raised to 25 here, on the finding
 //      itself, when any other finding has points. (links.js also marks `awaitsHeaders` on a finding after adding it.)
 //   5. Combinations, from all of the above.
-//   6. No sender domain and no checked link: the result is unavailable. Otherwise trust, the score parts and the label.
+//   6. No sender domain and no checked link: the result is unavailable. Otherwise trust, the score parts and the label;
+//      then, on an unflagged message, whether its new sender can be vouched for (unvouched.js).
 export function analyzeMessage(
   { sender, links, text, attachments, images, hiddenText, gmailAlert },
-  { catalog = defaultCatalog, sensitivity, allowlist, headers, ownAddress, firstContact = false, threadAddresses } = {},
+  {
+    catalog = defaultCatalog,
+    sensitivity,
+    allowlist,
+    headers,
+    ownAddress,
+    firstContact = false,
+    firstAddress = false,
+    threadAddresses,
+  } = {},
 ) {
   let signIns;
   // A business name with a brand word loses its exemption once it sends you to sign in somewhere that brand doesn't own.
@@ -339,6 +350,17 @@ export function analyzeMessage(
       details: ["This is the first message from " + domain.organization + " this device has seen."],
     });
   }
+  // Kept apart from the sender findings, which cancel a trusted sender's discount (protectedEvidence).
+  const addressFindings =
+    firstAddress && isFreeMail(domain, catalog)
+      ? [
+          {
+            code: "sender-first-contact-address",
+            points: 0,
+            details: [`This is the first message from ${sender.address.trim().toLowerCase()} this device has seen.`],
+          },
+        ]
+      : [];
   const {
     findings: contentFindings,
     bodyBrand,
@@ -438,6 +460,7 @@ export function analyzeMessage(
     ownMismatch.points = 25;
   const baseFindings = [
     ...senderFindings,
+    ...addressFindings,
     ...alertFindings,
     ...linkFindings,
     ...contentFindings,
@@ -497,10 +520,17 @@ export function analyzeMessage(
     100,
     Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0),
   );
+  const label = riskLabel(score, sensitivity);
+  const snapshot = { sender, links, attachments };
+  const unvouched =
+    label === LABELS.safe && !trust
+      ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog })
+      : null;
   return {
     status: STATUS.checked,
     score,
-    label: riskLabel(score, sensitivity),
+    label,
+    ...(unvouched && { unvouched }),
     coverage,
     ...linkCoverage,
     findings,

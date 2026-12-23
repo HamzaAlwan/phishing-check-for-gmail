@@ -23,6 +23,8 @@ const WHY = {
   "sender-own-address": "The display name shows your own address, a trick to make the message look internal.",
   "sender-own-organization": "The display name uses your organisation’s name, but the address is outside it.",
   "sender-first-contact": "This device hasn’t seen mail from this domain before. On its own that is normal.",
+  "sender-first-contact-address":
+    "This device hasn’t seen mail from this address before. Anyone can open an account on a free mail service.",
   "sender-brand-regional":
     "The sender uses a known organization’s name on a country domain this check doesn’t list. Many are the organization’s own sites.",
   "sender-name-address":
@@ -124,6 +126,7 @@ const SHORT = {
   "sender-own-address": "your address as the name",
   "sender-own-organization": "your organisation’s name",
   "sender-first-contact": "first message from this domain",
+  "sender-first-contact-address": "first message from this address",
   "sender-brand-regional": "unlisted country domain",
   "sender-name-address": "another address in the name",
   "sender-relay-platform": "genuine service, third-party text",

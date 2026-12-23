@@ -72,9 +72,18 @@ import { extensionContext } from "./session/extension-context.js";
 import { gmailDiagnostics } from "./providers/gmail-diagnostics.js";
 import { createHealthNotice } from "./ui/health-notice.js";
 import { senderDomain } from "./detection/domains.js";
+import { defaultCatalog } from "./detection/catalog.js";
+import { isFreeMail } from "./detection/unvouched.js";
 import { AUTO_HEADER_LIMIT, autoHeaderWanted, createLimiter } from "./session/header-triggers.js";
 import { detailsCollapsed } from "./session/details.js";
-import { HISTORY_KEY, RECORD_CONTACT, contactKey, isFirstContact, validHistory } from "./privacy/history.js";
+import {
+  HISTORY_KEY,
+  RECORD_CONTACT,
+  contactKey,
+  isFirstAddress,
+  isFirstContact,
+  validHistory,
+} from "./privacy/history.js";
 import { createListMarkers } from "./ui/list-markers.js";
 import { createNoteRows } from "./ui/note-row.js";
 
@@ -363,29 +372,32 @@ function paintHeader(state) {
   if (kind === "error" && state.headerNotice === document.activeElement) state.headerButton.focus();
 }
 
-// Whether this message is the first this device has seen from its sender's domain. Resolved asynchronously from
-// the local history; the message is scored again if the answer is yes.
-// Per sender domain and message: absent (not asked yet), false, then true. `false` means two things: the lookup is
-// still pending, or the answer is "not a first contact". A storage failure leaves `false` for good, so the signal is
-// absent rather than wrong. The map is emptied only when the history is cleared.
+// Whether this message is the first this device has seen from its sender's domain, and from its address on a free mail
+// service. Resolved asynchronously from the local history; the message is scored again if either answer is yes.
+// Per sender address and message: absent (not asked yet), NOT_FIRST, then the answer. NOT_FIRST means two things: the
+// lookup is still pending, or neither is a first. A storage failure leaves it for good, so the signal is absent rather
+// than wrong. The map is emptied only when the history is cleared.
+const NOT_FIRST = { firstContact: false, firstAddress: false };
 const firstContacts = new Map();
 // This tab's lookups run one at a time, so its own entries reach the worker in order.
 let historyLookups = Promise.resolve();
 
 function firstContactFor(state, snapshot) {
-  const organization = senderDomain(snapshot?.sender?.address)?.organization;
+  const domain = senderDomain(snapshot?.sender?.address);
   const id = state.message?.id;
-  if (!organization || !id) return false;
-  const cacheKey = organization + "\n" + id;
+  if (!domain?.organization || !id) return NOT_FIRST;
+  const { organization } = domain;
+  const address = isFreeMail(domain, defaultCatalog) ? snapshot.sender.address.trim().toLowerCase() : null;
+  const cacheKey = (address ?? organization) + "\n" + id;
   if (!firstContacts.has(cacheKey)) {
-    firstContacts.set(cacheKey, false);
-    historyLookups = historyLookups.then(() => resolveFirstContact(state, cacheKey, organization, id));
+    firstContacts.set(cacheKey, NOT_FIRST);
+    historyLookups = historyLookups.then(() => resolveFirstContact(state, { cacheKey, organization, address, id }));
   }
   return firstContacts.get(cacheKey);
 }
 
 // Reads here; the worker writes (RECORD_CONTACT), so two Gmail tabs never overwrite each other's entry.
-async function resolveFirstContact(state, cacheKey, organization, id) {
+async function resolveFirstContact(state, { cacheKey, organization, address, id }) {
   try {
     const now = Date.now();
     const stored = (await extensionContext.request((api) => api.storage.local.get(HISTORY_KEY)))[HISTORY_KEY];
@@ -394,11 +406,14 @@ async function resolveFirstContact(state, cacheKey, organization, id) {
     const salt = known?.salt ?? crypto.randomUUID();
     const key = await contactKey(salt, organization);
     const messageKey = await contactKey(salt, "msg:" + id);
-    const first = isFirstContact(known, key, messageKey, now);
+    const addressKey = address ? await contactKey(salt, "addr:" + address) : undefined;
+    const firstContact = isFirstContact(known, key, messageKey, now);
+    const firstAddress = Boolean(addressKey) && isFirstAddress(known, addressKey, messageKey, now);
     // Not stored (the worker failed, or the history was replaced meanwhile): the signal stays absent.
-    if ((await toWorker({ type: RECORD_CONTACT, entry: { salt, key, messageKey } })) !== true) return;
-    firstContacts.set(cacheKey, first);
-    if (first && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
+    const entry = { salt, key, messageKey, ...(addressKey && { addressKey }) };
+    if ((await toWorker({ type: RECORD_CONTACT, entry })) !== true) return;
+    firstContacts.set(cacheKey, { firstContact, firstAddress });
+    if ((firstContact || firstAddress) && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
   } catch {
     // Storage unavailable, or the extension context lost: the signal is simply absent.
   }
@@ -417,7 +432,7 @@ function scoreState(state, snapshot, { headerUpdate = false } = {}) {
     headers: state.headers,
     ownAddress: parseOwnAddress(document.title) ?? undefined,
     threadAddresses: earlierSenders.get(state.message.root) ?? [],
-    firstContact: firstContactFor(state, snapshot),
+    ...firstContactFor(state, snapshot),
   });
   // Each message counts once while its check keeps failing (recordCheckOutcome), until `release` forgets it.
   health = recordCheckOutcome(health, state.message.id || state.id, result.failed === true);

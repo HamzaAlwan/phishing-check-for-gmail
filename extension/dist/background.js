@@ -3878,6 +3878,7 @@
   // src/privacy/history.js
   var HISTORY_KEY = "senderHistory";
   var HISTORY_LIMIT = 2e3;
+  var ADDRESS_LIMIT2 = 500;
   var WARMUP_MS = 14 * 864e5;
   var RECORD_CONTACT = "record-contact";
   function createHistory(now, salt) {
@@ -3886,14 +3887,17 @@
   function validHistory(value) {
     return Boolean(value) && value.version === 1 && typeof value.salt === "string" && Number.isFinite(value.startedAt) && Boolean(value.entries) && typeof value.entries === "object" && !Array.isArray(value.entries);
   }
-  function recordContact(history, key, messageKey, now) {
-    const entries = { ...history.entries, [key]: { first: history.entries[key]?.first ?? messageKey, seen: now } };
-    const keys = Object.keys(entries);
-    if (keys.length > HISTORY_LIMIT) {
-      keys.sort((a, b) => entries[a].seen - entries[b].seen);
-      for (const old of keys.slice(0, keys.length - HISTORY_LIMIT)) delete entries[old];
+  function withEntry(entries, { key, messageKey, now, limit }) {
+    const next = { ...entries, [key]: { first: entries?.[key]?.first ?? messageKey, seen: now } };
+    const keys = Object.keys(next);
+    if (keys.length > limit) {
+      keys.sort((a, b) => next[a].seen - next[b].seen);
+      for (const old of keys.slice(0, keys.length - limit)) delete next[old];
     }
-    return { ...history, entries };
+    return next;
+  }
+  function recordContact(history, key, messageKey, now) {
+    return { ...history, entries: withEntry(history.entries, { key, messageKey, now, limit: HISTORY_LIMIT }) };
   }
   var HASH = /^[0-9a-f]{32}$/u;
   var SALT = /^[\w-]{1,64}$/u;
@@ -3901,9 +3905,16 @@
   function mergeContact(stored, entry, now) {
     if (typeof entry?.salt !== "string" || !SALT.test(entry.salt) || !isHash(entry.key) || !isHash(entry.messageKey))
       return null;
+    if (entry.addressKey !== void 0 && !isHash(entry.addressKey)) return null;
     const history = validHistory(stored) ? stored : createHistory(now, entry.salt);
     if (history.salt !== entry.salt) return null;
-    return recordContact(history, entry.key, entry.messageKey, now);
+    const { key, messageKey, addressKey } = entry;
+    const next = { ...recordContact(history, key, messageKey, now), addressesSince: history.addressesSince ?? now };
+    if (!addressKey) return next;
+    return {
+      ...next,
+      addresses: withEntry(history.addresses, { key: addressKey, messageKey, now, limit: ADDRESS_LIMIT2 })
+    };
   }
   function createContactWriter(area, clock = Date.now) {
     let previous = Promise.resolve();

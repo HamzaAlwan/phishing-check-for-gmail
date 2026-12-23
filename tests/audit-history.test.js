@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { analyzeMessage } from "../src/detection/analyze.js";
 import {
+  ADDRESS_LIMIT,
   HISTORY_KEY,
   HISTORY_LIMIT,
   WARMUP_MS,
   contactKey,
   createContactWriter,
   createHistory,
+  isFirstAddress,
   isFirstContact,
   mergeContact,
   recordContact,
+  validHistory,
 } from "../src/privacy/history.js";
 
 const DAY = 86400000;
@@ -101,9 +104,13 @@ test("the worker merges one sent entry into the stored history, and drops one ha
     salt: "s",
     startedAt: start,
     entries: { [key]: { first: messageKey, seen: start } },
+    addressesSince: start,
   });
   const stored = recordContact(createHistory(start, "s"), other, messageKey, start);
-  assert.deepEqual(mergeContact(stored, entry, start + DAY), recordContact(stored, key, messageKey, start + DAY));
+  assert.deepEqual(mergeContact(stored, entry, start + DAY), {
+    ...recordContact(stored, key, messageKey, start + DAY),
+    addressesSince: start + DAY,
+  });
   assert.equal(mergeContact(stored, { ...entry, salt: "replaced" }, start), null);
   for (const broken of [null, { ...entry, salt: "" }, { ...entry, key: "vendor.example" }, { ...entry, messageKey: 1 }])
     assert.equal(mergeContact(stored, broken, start), null);
@@ -162,4 +169,40 @@ test("the worker refuses an entry whose keys are not strings or whose salt is no
     assert.equal(await createContactWriter(area, () => start)(broken), false);
     assert.deepEqual(value, {}, "nothing is stored");
   }
+});
+
+const HASH = (letter) => letter.repeat(32);
+const contact = (fields) => ({ salt: "s", key: HASH("a"), messageKey: HASH("b"), ...fields });
+
+test("an install with a domain history waits two weeks before a free-mail address counts as new", () => {
+  const old = { version: 1, salt: "s", startedAt: start, entries: {} };
+  const updated = start + 60 * DAY;
+  assert.equal(validHistory(old), true);
+  assert.equal(isFirstAddress(old, HASH("c"), HASH("b"), updated), false, "addresses not counted yet");
+  const history = mergeContact(old, contact(), updated);
+  assert.equal(history.addressesSince, updated);
+  assert.equal(isFirstAddress(history, HASH("c"), HASH("b"), updated + 13 * DAY), false);
+  assert.equal(isFirstAddress(history, HASH("c"), HASH("b"), updated + 14 * DAY), true);
+  assert.equal(mergeContact(history, contact(), updated + DAY).addressesSince, updated, "set once");
+});
+
+test("the first message from a free-mail address stays first and the next one is not", () => {
+  const later = start + 20 * DAY;
+  let history = mergeContact(null, contact(), start);
+  history = mergeContact(history, contact({ addressKey: HASH("c") }), later);
+  assert.equal(isFirstAddress(history, HASH("c"), HASH("b"), later + DAY), true);
+  assert.equal(isFirstAddress(history, HASH("c"), HASH("d"), later + DAY), false);
+});
+
+test("addresses have their own limit and push out no domain", () => {
+  let history = mergeContact(null, contact(), start);
+  for (let index = 0; index < ADDRESS_LIMIT + 50; index++)
+    history = mergeContact(history, contact({ addressKey: index.toString(16).padStart(32, "0") }), start + index);
+  assert.equal(Object.keys(history.addresses).length, ADDRESS_LIMIT);
+  assert.ok(!Object.hasOwn(history.addresses, "0".repeat(32)));
+  assert.ok(Object.hasOwn(history.entries, HASH("a")));
+});
+
+test("an entry with a malformed address hash is dropped", () => {
+  assert.equal(mergeContact(null, contact({ addressKey: "me@gmail.com" }), start), null);
 });

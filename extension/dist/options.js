@@ -4719,6 +4719,39 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     return findings;
   }
 
+  // src/detection/unvouched.js
+  var MAX_WEB_LINKS = 8;
+  var isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
+  function isFreeMail(domain, catalog) {
+    return catalog.freeMail?.has(domain?.organization) === true;
+  }
+  function isOwnSender({ address, domain, ownAddress, catalog }) {
+    if (!ownAddress) return false;
+    if (address === ownAddress.trim().toLowerCase()) return true;
+    return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
+  }
+  function sitesElsewhere({ links, domain, catalog }) {
+    if (!Array.isArray(links) || links.filter(isWebLink).length > MAX_WEB_LINKS) return [];
+    const destinations = unrelatedDestinations(links.filter(isWebLink), catalog, [domain.organization]);
+    return [...new Set(destinations.map(({ organization }) => organization))];
+  }
+  function reasonToAct({ links, attachments, score, domain, catalog }) {
+    const [site, ...more] = sitesElsewhere({ links, domain, catalog });
+    if (site) return { reason: "link", site, moreSites: more.length };
+    if (attachments?.length > 0) return { reason: "attachment" };
+    return score > 0 ? { reason: "weak" } : null;
+  }
+  function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
+    if (!domain) return null;
+    const address = snapshot.sender.address.trim().toLowerCase();
+    const isFree = isFreeMail(domain, catalog);
+    const isNew = isFree ? firstAddress : firstContact;
+    if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+    const { links, attachments } = snapshot;
+    const reason = reasonToAct({ links, attachments, score, domain, catalog });
+    return reason && { sender: isFree ? address : domain.organization, ...reason };
+  }
+
   // src/detection/analyze.js
   var MIN_OWN_LABEL = 4;
   function knownDomainBrands(catalog, allowlist2, ownAddress) {
@@ -4896,7 +4929,16 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
   function dmarcPassed(headers) {
     return gmailReported(headers) && (headers.methods ?? []).some(({ method, status: status2 }) => method === "dmarc" && status2 === "pass");
   }
-  function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, { catalog = defaultCatalog, sensitivity, allowlist: allowlist2, headers, ownAddress, firstContact = false, threadAddresses } = {}) {
+  function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, {
+    catalog = defaultCatalog,
+    sensitivity,
+    allowlist: allowlist2,
+    headers,
+    ownAddress,
+    firstContact = false,
+    firstAddress = false,
+    threadAddresses
+  } = {}) {
     let signIns;
     const refuseExemption = (claimed) => (signIns ??= signInDestinations(links ?? [], catalog)).some(
       (organization) => !claimed.domains.includes(organization)
@@ -4936,6 +4978,13 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
         details: ["This is the first message from " + domain.organization + " this device has seen."]
       });
     }
+    const addressFindings = firstAddress && isFreeMail(domain, catalog) ? [
+      {
+        code: "sender-first-contact-address",
+        points: 0,
+        details: [`This is the first message from ${sender.address.trim().toLowerCase()} this device has seen.`]
+      }
+    ] : [];
     const {
       findings: contentFindings,
       bodyBrand,
@@ -5022,6 +5071,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       ownMismatch.points = 25;
     const baseFindings = [
       ...senderFindings,
+      ...addressFindings,
       ...alertFindings,
       ...linkFindings,
       ...contentFindings,
@@ -5073,10 +5123,14 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       100,
       Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
     );
+    const label = riskLabel(score, sensitivity);
+    const snapshot = { sender, links, attachments };
+    const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
       status: STATUS.checked,
       score,
-      label: riskLabel(score, sensitivity),
+      label,
+      ...unvouched && { unvouched },
       coverage,
       ...linkCoverage,
       findings,
@@ -5102,6 +5156,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     "sender-own-address": "The display name shows your own address, a trick to make the message look internal.",
     "sender-own-organization": "The display name uses your organisation’s name, but the address is outside it.",
     "sender-first-contact": "This device hasn’t seen mail from this domain before. On its own that is normal.",
+    "sender-first-contact-address": "This device hasn’t seen mail from this address before. Anyone can open an account on a free mail service.",
     "sender-brand-regional": "The sender uses a known organization’s name on a country domain this check doesn’t list. Many are the organization’s own sites.",
     "sender-name-address": "Many mail apps show only the name, so an address typed into the name can pass for the real sender. The address after it is who sent the message.",
     "sender-relay-platform": "The sender is genuine, the content was written by someone else. Services like this deliver invoices, shares and signature requests that anyone can write, so only the wording can show a scam.",
@@ -5163,6 +5218,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     "sender-own-address": "your address as the name",
     "sender-own-organization": "your organisation’s name",
     "sender-first-contact": "first message from this domain",
+    "sender-first-contact-address": "first message from this address",
     "sender-brand-regional": "unlisted country domain",
     "sender-name-address": "another address in the name",
     "sender-relay-platform": "genuine service, third-party text",

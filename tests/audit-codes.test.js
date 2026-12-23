@@ -4,8 +4,13 @@ import test from "node:test";
 import { findingCodes } from "../src/ai/signals.js";
 import { groupOf, whyFor } from "../src/ui/guidance.js";
 
-// Codes the AI deliberately does not receive, each with its reason. None at present: every finding is useful evidence.
-const KEPT_FROM_AI = new Map([]);
+// Codes the AI deliberately does not receive, each with its reason.
+const KEPT_FROM_AI = new Map([
+  [
+    "sender-first-contact-address",
+    "it says who has written to the reader before, and the AI payload was left as it is",
+  ],
+]);
 
 async function emittedCodes() {
   const folder = new URL("../src/detection/", import.meta.url);

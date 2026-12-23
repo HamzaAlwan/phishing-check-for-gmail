@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { analyzeMessage } from "../src/detection/analyze.js";
+
+const link = (host, text = "Read the notes") => ({ text, href: `https://${host}/page` });
+const mail = (fields = {}) => ({
+  sender: { name: "Sam", address: "sam@acme.example" },
+  links: [],
+  text: "Here are the notes from today.",
+  attachments: [],
+  ...fields,
+});
+const fresh = (fields, options) => analyzeMessage(mail(fields), { firstContact: true, ...options });
+const elsewhere = { links: [link("pay.example")] };
+const gmailSender = { sender: { name: "Sam", address: "Sam.Lee@gmail.com" } };
+
+test("a quiet message from a new sender with a link elsewhere is not vouched for", () => {
+  const result = fresh(elsewhere);
+  assert.equal(result.label, "Safe");
+  assert.equal(result.score, 0);
+  assert.deepEqual(result.unvouched, { sender: "acme.example", reason: "link", site: "pay.example", moreSites: 0 });
+});
+
+test("several sites are counted once each", () => {
+  const links = [link("pay.example"), link("www.pay.example"), link("two.example"), link("three.example")];
+  assert.deepEqual(fresh({ links }).unvouched, {
+    sender: "acme.example",
+    reason: "link",
+    site: "pay.example",
+    moreSites: 2,
+  });
+});
+
+test("the reason is the link, then the attachment, then a weak sign", () => {
+  const attachments = ["report.pdf"];
+  const weak = { text: "Dear customer, here are the notes." };
+  assert.equal(fresh({ ...elsewhere, ...weak, attachments }).unvouched.reason, "link");
+  assert.deepEqual(fresh({ ...weak, attachments }).unvouched, { sender: "acme.example", reason: "attachment" });
+  assert.ok(fresh(weak).score > 0);
+  assert.deepEqual(fresh(weak).unvouched, { sender: "acme.example", reason: "weak" });
+});
+  assert.ok(greeting.score > 0);
+  assert.deepEqual(greeting.unvouched, { sender: "acme.example", reason: "weak" });
+});
+
+test("nothing to act on, or a known sender, leaves the quiet result", () => {
+  assert.equal(fresh().unvouched, undefined);
+  assert.equal(analyzeMessage(mail(elsewhere)).unvouched, undefined);
+});
+
+test("a newsletter's many links are no reason, and only web links are counted", () => {
+  const sites = (count) => Array.from({ length: count }, (_, index) => link(`site${index}.example`));
+  assert.equal(fresh({ links: sites(8) }).unvouched?.reason, "link");
+  assert.equal(fresh({ links: sites(9) }).unvouched?.reason === "link", false);
+  const contact = { text: "Write to me", href: "mailto:sam@other.example" };
+  assert.equal(fresh({ links: [contact] }).unvouched, undefined);
+  assert.equal(fresh({ links: [...sites(8), contact] }).unvouched?.reason, "link");
+});
+
+test("links to the sender's own site or a known brand are no reason", () => {
+  assert.equal(fresh({ links: [link("help.acme.example")] }).unvouched, undefined);
+  assert.equal(fresh({ links: [link("www.paypal.com")] }).unvouched, undefined);
+});
+
+test("a redirect is read through to the site it leads to", () => {
+  const href = "https://www.google.com/url?q=" + encodeURIComponent("https://pay.example/page");
+  assert.equal(fresh({ links: [{ text: "Read the notes", href }] }).unvouched?.site, "pay.example");
+});
+
+test("a warning at the reader's sensitivity replaces the middle result", () => {
+  const links = [{ text: "Read the notes", href: "http://192.0.2.10/guide" }];
+  assert.ok(fresh({ links }, { sensitivity: "standard" }).unvouched);
+  const high = fresh({ links }, { sensitivity: "high" });
+  assert.equal(high.label, "Suspicious");
+  assert.equal(high.unvouched, undefined);
+});
+
+test("trusted senders and the reader's own organisation are vouched for", () => {
+  assert.equal(fresh(elsewhere, { allowlist: ["acme.example"] }).unvouched, undefined);
+  assert.equal(fresh(elsewhere, { ownAddress: "me@acme.example" }).unvouched, undefined);
+});
+
+test("a free-mail sender is new by address, also for a reader on the same service", () => {
+  const options = { ownAddress: "me@gmail.com" };
+  const message = mail({ ...gmailSender, ...elsewhere });
+  const result = analyzeMessage(message, { ...options, firstAddress: true });
+  assert.equal(result.unvouched.sender, "sam.lee@gmail.com");
+  assert.ok(result.findings.some(({ code, points }) => code === "sender-first-contact-address" && points === 0));
+  assert.equal(analyzeMessage(message, { ...options, firstContact: true }).unvouched, undefined);
+  const own = analyzeMessage(message, { ownAddress: "sam.lee@gmail.com", firstAddress: true });
+  assert.equal(own.unvouched, undefined);
+});
+
+test("a new free-mail address changes no score, trusted or not", () => {
+  const message = mail({ ...gmailSender, text: "Dear customer, please pay invoice 1042 by bank transfer." });
+  for (const allowlist of [[], ["sam.lee@gmail.com", "Sam.Lee@gmail.com"]]) {
+    const known = analyzeMessage(message, { allowlist });
+    const first = analyzeMessage(message, { allowlist, firstAddress: true });
+    assert.equal(first.score, known.score);
+    assert.deepEqual(first.trust, known.trust);
+  }
+});
+
+test("passed authentication does not vouch for a new sender", () => {
+  const methods = ["spf", "dkim", "dmarc"].map((method) => ({ method, status: "pass" }));
+  const headers = { binding: "strong", context: "gmail", methods };
+  assert.ok(fresh(elsewhere, { headers }).unvouched);
+});

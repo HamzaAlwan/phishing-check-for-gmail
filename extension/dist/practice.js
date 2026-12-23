@@ -3811,6 +3811,39 @@ function checkGmailAlert(alert) {
   return findings;
 }
 
+// src/detection/unvouched.js
+var MAX_WEB_LINKS = 8;
+var isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
+function isFreeMail(domain, catalog) {
+  return catalog.freeMail?.has(domain?.organization) === true;
+}
+function isOwnSender({ address, domain, ownAddress, catalog }) {
+  if (!ownAddress) return false;
+  if (address === ownAddress.trim().toLowerCase()) return true;
+  return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
+}
+function sitesElsewhere({ links, domain, catalog }) {
+  if (!Array.isArray(links) || links.filter(isWebLink).length > MAX_WEB_LINKS) return [];
+  const destinations = unrelatedDestinations(links.filter(isWebLink), catalog, [domain.organization]);
+  return [...new Set(destinations.map(({ organization }) => organization))];
+}
+function reasonToAct({ links, attachments, score, domain, catalog }) {
+  const [site, ...more] = sitesElsewhere({ links, domain, catalog });
+  if (site) return { reason: "link", site, moreSites: more.length };
+  if (attachments?.length > 0) return { reason: "attachment" };
+  return score > 0 ? { reason: "weak" } : null;
+}
+function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
+  if (!domain) return null;
+  const address = snapshot.sender.address.trim().toLowerCase();
+  const isFree = isFreeMail(domain, catalog);
+  const isNew = isFree ? firstAddress : firstContact;
+  if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+  const { links, attachments } = snapshot;
+  const reason = reasonToAct({ links, attachments, score, domain, catalog });
+  return reason && { sender: isFree ? address : domain.organization, ...reason };
+}
+
 // src/detection/analyze.js
 var MIN_OWN_LABEL = 4;
 function knownDomainBrands(catalog, allowlist, ownAddress) {
@@ -3988,7 +4021,16 @@ function readerNamedLink({ text, links }, domain, owners, ownAddress, catalog) {
 function dmarcPassed(headers) {
   return gmailReported(headers) && (headers.methods ?? []).some(({ method, status }) => method === "dmarc" && status === "pass");
 }
-function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, { catalog = defaultCatalog, sensitivity, allowlist, headers, ownAddress, firstContact = false, threadAddresses } = {}) {
+function analyzeMessage({ sender, links, text, attachments, images, hiddenText, gmailAlert }, {
+  catalog = defaultCatalog,
+  sensitivity,
+  allowlist,
+  headers,
+  ownAddress,
+  firstContact = false,
+  firstAddress = false,
+  threadAddresses
+} = {}) {
   let signIns;
   const refuseExemption = (claimed) => (signIns ??= signInDestinations(links ?? [], catalog)).some(
     (organization) => !claimed.domains.includes(organization)
@@ -4028,6 +4070,13 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
       details: ["This is the first message from " + domain.organization + " this device has seen."]
     });
   }
+  const addressFindings = firstAddress && isFreeMail(domain, catalog) ? [
+    {
+      code: "sender-first-contact-address",
+      points: 0,
+      details: [`This is the first message from ${sender.address.trim().toLowerCase()} this device has seen.`]
+    }
+  ] : [];
   const {
     findings: contentFindings,
     bodyBrand,
@@ -4114,6 +4163,7 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
     ownMismatch.points = 25;
   const baseFindings = [
     ...senderFindings,
+    ...addressFindings,
     ...alertFindings,
     ...linkFindings,
     ...contentFindings,
@@ -4165,10 +4215,14 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
     100,
     Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
   );
+  const label = riskLabel(score, sensitivity);
+  const snapshot = { sender, links, attachments };
+  const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
   return {
     status: STATUS.checked,
     score,
-    label: riskLabel(score, sensitivity),
+    label,
+    ...unvouched && { unvouched },
     coverage,
     ...linkCoverage,
     findings,
