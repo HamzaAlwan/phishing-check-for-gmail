@@ -46,7 +46,7 @@ export function renderReport(container, result, options = {}) {
   summary.append(label);
   // The score stays beside a warning's label, at one size, open or closed (banner and popup). A result without a
   // warning keeps a score it may have for its details: beside the label a low number reads as "safe".
-  if ((options.compact || options.foldDetails) && view.score && view.why.length) {
+  if ((options.compact || options.foldDetails) && view.score && view.isWarning) {
     summary.append(
       element(document, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score }),
     );
@@ -239,8 +239,7 @@ export function renderReport(container, result, options = {}) {
     // Compact: the score sits beside the label, so the details keep only the thresholds and the arithmetic.
     const numeric = element(document, "p", { className: "gpc-note gpc-score-summary" });
     // Only a warning has its score beside the label; another result states it here, before the levels it stayed under.
-    if (!view.why.length)
-      numeric.append(element(document, "span", { className: "gpc-score", text: view.score }), " · ");
+    if (!view.isWarning) numeric.append(element(document, "span", { className: "gpc-score", text: view.score }), " · ");
     numeric.append(element(document, "span", { className: "gpc-thresholds", text: thresholds }), ".");
     arithmetic.append(numeric);
   }

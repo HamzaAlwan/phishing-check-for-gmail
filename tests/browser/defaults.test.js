@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertSilent, openExtensionPage, thread, withFixture } from "./harness.js";
+import { QUIET_LABEL, assertSilent, openExtensionPage, thread, withFixture } from "./harness.js";
 
 test("a fresh install scores the open message without any click", async () => {
   await withFixture(
@@ -9,6 +9,23 @@ test("a fresh install scores the open message without any click", async () => {
       await assertSilent(mail.locator(".gpc-banner"));
       assert.equal(await mail.getByText("Not checked", { exact: true }).count(), 0);
       assert.equal(await mail.getByRole("button", { name: "Check this message", exact: true }).isVisible(), false);
+    },
+    thread,
+    { mode: null },
+  );
+});
+
+test("a quiet result gets its banner when the mode changes to Manual, and loses it again in Automatic", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      const banner = gmail.locator(".gpc-banner");
+      await assertSilent(banner);
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+      await worker.evaluate(() => chrome.storage.sync.set({ mode: "manual" }));
+      await banner.getByRole("button", { name: "Recheck", exact: true }).waitFor();
+      assert.equal(await banner.getByText(QUIET_LABEL, { exact: true }).isVisible(), true);
+      await worker.evaluate(() => chrome.storage.sync.set({ mode: "automatic" }));
+      await banner.waitFor({ state: "hidden" });
     },
     thread,
     { mode: null },

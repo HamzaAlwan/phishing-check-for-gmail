@@ -424,6 +424,7 @@ export function presentResult(
   const shown = findings.filter((finding) => !fold.includes(finding));
   return {
     risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
+    isWarning: risky,
     label,
     displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
     unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,

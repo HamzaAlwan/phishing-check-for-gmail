@@ -1,5 +1,5 @@
 import { describeHostname } from "./domains.js";
-import { cleanText } from "./normalize.js";
+import { cleanText, foldConfusables } from "./normalize.js";
 import { findImpersonation } from "./brands.js";
 import { carriedAddress, findTracker, unwrapRedirect, unwrapTracker } from "./trackers.js";
 import { mixedScript, mixedScriptDetail } from "./scripts.js";
@@ -218,9 +218,23 @@ export function inspectLink(link, catalog, options) {
       result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) }),
     signIn: Boolean(url && hasSignInCue(text, url)),
     download: downloadCue(text),
-    asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text) || presentsDocument(text))),
+    asksToAct: Boolean(url && asksToAct(text, url)),
     isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog)),
   };
+}
+
+// A mailing list's footer links ("Update your preferences", "Privacy Statement", "User Agreement") ask nothing of an
+// account.
+const LIST_FOOTER =
+  /\b(?:unsubscribe|preferences|(?:privacy|cookies?) (?:policy|statement|notice)|(?:user|use|services?|processing|licen[cs]e) agreement)\b/iu;
+
+// Whether the link's text asks the reader to sign in, pay or open something. It is read a second time with look-alike
+// letters folded to Latin, so one Cyrillic letter in "Sign in" hides nothing.
+function asksToAct(text, url) {
+  if (LIST_FOOTER.test(text)) return false;
+  return [text, foldConfusables(text)].some(
+    (wording) => hasActionCue(wording, url) || downloadCue(wording) || presentsDocument(wording),
+  );
 }
 
 // A page anyone can publish, also on a brand's own host when it is a listed form or site builder.

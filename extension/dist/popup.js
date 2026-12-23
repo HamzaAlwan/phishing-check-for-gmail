@@ -1423,6 +1423,7 @@
     const shown = findings.filter((finding) => !fold.includes(finding));
     return {
       risk: isUnvouched ? "unvouched" : label.toLowerCase().replaceAll(" ", "-"),
+      isWarning: risky,
       label,
       displayLabel: isUnvouched ? UNVOUCHED_LABEL : displayRiskLabel(label),
       unvouched: isUnvouched ? presentUnvouched(result.unvouched) : null,
@@ -1568,7 +1569,7 @@
       label.prepend(icon(document2, view.risk, "gpc-icon gpc-label-icon"));
     }
     summary.append(label);
-    if ((options.compact || options.foldDetails) && view.score && view.why.length) {
+    if ((options.compact || options.foldDetails) && view.score && view.isWarning) {
       summary.append(
         element(document2, "span", { className: "gpc-summary-note gpc-score gpc-summary-score", text: view.score })
       );
@@ -1726,8 +1727,7 @@
       arithmetic.append(scale);
     } else if (view.score) {
       const numeric = element(document2, "p", { className: "gpc-note gpc-score-summary" });
-      if (!view.why.length)
-        numeric.append(element(document2, "span", { className: "gpc-score", text: view.score }), " · ");
+      if (!view.isWarning) numeric.append(element(document2, "span", { className: "gpc-score", text: view.score }), " · ");
       numeric.append(element(document2, "span", { className: "gpc-thresholds", text: thresholds }), ".");
       arithmetic.append(numeric);
     }

@@ -65,6 +65,16 @@ test("a flagged link is marked and interrupted for mouse, keyboard, middle and m
       await noNewPage(context, () => bad.click({ modifiers: [modifier] }));
       await dialog.waitFor();
 
+      // A click on the dialog's own text keeps the keyboard inside it.
+      await dialog.getByText("Check this link before opening it").click();
+      await gmail.keyboard.press("Tab");
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Cancel");
+      await dialog.getByText("To continue, select the address.").click();
+      await gmail.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await noNewPage(context, () => bad.click({ modifiers: [modifier] }));
+      await dialog.waitFor();
+
       // A page script cannot click through the warning.
       await noNewPage(context, () => gmail.evaluate(() => document.querySelector(".gpc-link-address").click()));
       assert.equal(await dialog.count(), 1);

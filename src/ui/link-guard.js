@@ -108,6 +108,8 @@ export function createLinkGuard(document, { lookup, own = () => {}, theme = () =
     const id = "gpc-link-warning-" + Math.random().toString(36).slice(2);
     node.setAttribute("role", "alertdialog");
     node.setAttribute("aria-modal", "true");
+    // Focusable, so a click on the dialog's own text keeps the focus inside it and Escape and Tab keep working.
+    node.tabIndex = -1;
     node.setAttribute("aria-labelledby", id + "-title");
     const title = element(document, "p", {
       className: "gpc-link-warning-title",

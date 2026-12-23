@@ -5,8 +5,8 @@ import { isChecked } from "../settings.js";
 import { mixedScript, unicodeHost } from "./scripts.js";
 
 // On a flagged message only the strongest link findings interrupt a click. Each one is gated on the matching finding in
-// the checked result, so the warning always agrees with the report above the message. On a message from a new sender
-// that can't be vouched for, links that ask the reader to act interrupt too.
+// the checked result, so the warning always agrees with the report above the message. On a new sender's first message,
+// links that ask the reader to act interrupt too, whatever the label.
 const GATES = {
   mismatch: "link-domain-mismatch",
   lookalike: "link-lookalike",
@@ -23,10 +23,11 @@ function ownedByAnyBrand(organization, brands) {
   );
 }
 
-// A new sender's own sign-in page is the case this exists for, so the sender's own domain is not exempt. The same
-// test decides whether such a message reads "Can't vouch for this sender" (unvouched.js), so every link that asks
-// before opening sits under a banner that says why.
-export function isActionFromNewSender(info, brands) {
+// Whether a link asks the reader to sign in, pay or open something on a site no known brand owns. A new sender's own
+// sign-in page is the case this exists for, so the sender's own domain is not exempt. The same test decides whether
+// a new sender's unflagged message reads "Can't vouch for this sender" (unvouched.js), so every link that asks before
+// opening sits under a banner that says why.
+export function isActionLink(info, brands) {
   if (!info.asksToAct && !info.file) return false;
   return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
 }
@@ -35,7 +36,7 @@ export function linkWarning(link, result, { catalog = defaultCatalog, senderAddr
   if (!isChecked(result)) return null;
   const present = new Set((result.findings ?? []).filter(({ points }) => points > 0).map(({ code }) => code));
   const hasStrongFinding = Object.values(GATES).some((code) => present.has(code));
-  if (!hasStrongFinding && !result.unvouched) return null;
+  if (!hasStrongFinding && !result.newSender) return null;
   const senderOrganization = senderDomain(senderAddress)?.organization;
   const info = inspectLink(link, catalog, { senderOrganization });
   if (info.kind !== "checked" || !info.destination) return null;
@@ -128,7 +129,7 @@ export function linkWarning(link, result, { catalog = defaultCatalog, senderAddr
       ),
     };
   }
-  if (result.unvouched && isActionFromNewSender(info, brands)) {
+  if (result.newSender && isActionLink(info, brands)) {
     return {
       kind: "new-sender",
       text,
@@ -136,7 +137,7 @@ export function linkWarning(link, result, { catalog = defaultCatalog, senderAddr
       destination,
       registrable,
       reason: note(
-        `This is the first message from ${result.unvouched.sender}, and this link asks you to sign in, pay or download something at ${destination}.`,
+        `This is the first message from ${result.newSender}, and this link asks you to sign in, pay or open something at ${destination}.`,
       ),
     };
   }

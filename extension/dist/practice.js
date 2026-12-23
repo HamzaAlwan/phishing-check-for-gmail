@@ -2442,9 +2442,16 @@ function inspectLink(link, catalog, options) {
     ...options?.explainMismatch && result.mismatch && { mismatchDetail: linkMismatchDetail({ ...result, brandShown }) },
     signIn: Boolean(url && hasSignInCue(text, url)),
     download: downloadCue(text),
-    asksToAct: Boolean(url && (hasActionCue(text, url) || downloadCue(text) || presentsDocument(text))),
+    asksToAct: Boolean(url && asksToAct(text, url)),
     isPublishedPage: Boolean(url && publishedPage(url, inspected.destination, catalog))
   };
+}
+var LIST_FOOTER = /\b(?:unsubscribe|preferences|(?:privacy|cookies?) (?:policy|statement|notice)|(?:user|use|services?|processing|licen[cs]e) agreement)\b/iu;
+function asksToAct(text, url) {
+  if (LIST_FOOTER.test(text)) return false;
+  return [text, foldConfusables(text)].some(
+    (wording) => hasActionCue(wording, url) || downloadCue(wording) || presentsDocument(wording)
+  );
 }
 function publishedPage(url, destination, catalog) {
   const page = userContentPage(url, destination);
@@ -3844,7 +3851,7 @@ function ownedByAnyBrand(organization, brands) {
     ({ domains, signInDomains = [] }) => domains.includes(organization) || signInDomains.includes(organization)
   );
 }
-function isActionFromNewSender(info, brands) {
+function isActionLink(info, brands) {
   if (!info.asksToAct && !info.file) return false;
   return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
 }
@@ -3869,11 +3876,10 @@ function sitesElsewhere({ webLinks, inspected, domain, catalog }) {
 }
 function linkReason({ links, domain, catalog }) {
   const webLinks = Array.isArray(links) ? links.filter(isWebLink) : [];
-  if (webLinks.length === 0 || webLinks.length > MAX_WEB_LINKS) return null;
   const inspected = webLinks.map((link) => inspectLink(link, catalog, { senderOrganization: domain.organization })).filter(({ kind, destination }) => kind === "checked" && destination);
-  const [site, ...more] = sitesElsewhere({ webLinks, inspected, domain, catalog });
+  const [site, ...more] = webLinks.length > MAX_WEB_LINKS ? [] : sitesElsewhere({ webLinks, inspected, domain, catalog });
   if (site) return { reason: "link", site, moreSites: more.length };
-  return inspected.some((info) => isActionFromNewSender(info, catalog.brands ?? [])) ? { reason: "action" } : null;
+  return inspected.some((info) => isActionLink(info, catalog.brands ?? [])) ? { reason: "action" } : null;
 }
 function reasonToAct({ snapshot, score, domain, catalog }) {
   const { links, attachments, images } = snapshot;
@@ -3883,14 +3889,17 @@ function reasonToAct({ snapshot, score, domain, catalog }) {
   if (images?.mostlyImages) return { reason: "images" };
   return score > 0 ? { reason: "weak" } : null;
 }
-function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
+function newSenderName({ sender, domain, firstContact, firstAddress, ownAddress, catalog }) {
   if (!domain) return null;
-  const address = snapshot.sender.address.trim().toLowerCase();
+  const address = sender.address.trim().toLowerCase();
   const isFree = isFreeMail(domain, catalog);
   const isNew = isFree ? firstAddress : firstContact;
   if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+  return isFree ? address : domain.organization;
+}
+function unvouchedSender({ snapshot, domain, score, newSender, catalog }) {
   const reason = reasonToAct({ snapshot, score, domain, catalog });
-  return reason && { sender: isFree ? address : domain.organization, ...reason };
+  return reason && { sender: newSender, ...reason };
 }
 
 // src/detection/analyze.js
@@ -4267,11 +4276,13 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
   const label = riskLabel(score, sensitivity);
   const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
   const snapshot = { sender, links, attachments, images };
-  const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
+  const newSender = trust ? null : newSenderName({ sender, domain, firstContact, firstAddress, ownAddress, catalog });
+  const unvouched = label === LABELS.safe && newSender ? unvouchedSender({ snapshot, domain, score, newSender, catalog }) : null;
   return {
     status: STATUS.checked,
     score,
     label,
+    ...newSender && { newSender },
     ...unvouched && { unvouched },
     coverage,
     ...linkCoverage,

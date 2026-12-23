@@ -104,11 +104,19 @@ test("passed authentication does not vouch for a new sender", () => {
   assert.ok(fresh(elsewhere, { headers }).unvouched);
 });
 
-test("a warning from a new free-mail address looks as it did: the note is left out", () => {
+test("a warning from a new free-mail address looks as it did: the note is left out, the new sender is kept", () => {
   const message = mail({ sender: { name: "PayPal", address: "sam.lee@gmail.com" } });
-  const first = analyzeMessage(message, { firstAddress: true });
+  const { newSender, ...first } = analyzeMessage(message, { firstAddress: true });
   assert.notEqual(first.label, "Safe");
+  assert.equal(newSender, "sam.lee@gmail.com");
   assert.deepEqual(first, analyzeMessage(message));
+});
+
+test("the result names a new sender, whatever its label, and no sender the reader knows or trusts", () => {
+  assert.equal(fresh().newSender, "acme.example");
+  assert.equal(fresh(elsewhere).newSender, "acme.example");
+  assert.equal(analyzeMessage(mail(elsewhere)).newSender, undefined);
+  assert.equal(fresh(elsewhere, { ownAddress: "me@acme.example" }).newSender, undefined);
 });
 
 test("a link on the sender's own site that asks the reader to act is a reason", () => {
@@ -127,14 +135,33 @@ test("a link elsewhere is named before an action link, and an action link before
   assert.equal(fresh({ links: [action], attachments: ["report.pdf"] }).unvouched.reason, "action");
 });
 
-test("a sign-in link to a known brand's own site is no reason, and a newsletter's action links are none", () => {
+test("a sign-in link to a known brand's own site is no reason", () => {
   const brand = { links: [{ text: "Log in", href: "https://www.paypal.com/signin" }] };
   assert.equal(fresh(brand).unvouched, undefined);
-  const many = Array.from({ length: 9 }, (_, index) => ({
-    text: "Review item " + index,
-    href: "https://acme.example/item/" + index,
-  }));
-  assert.equal(fresh({ links: many }).unvouched, undefined);
+});
+
+test("an action link is a reason however many links surround it, so padding cannot switch it off", () => {
+  const padding = Array.from({ length: 12 }, (_, index) => ({ text: "", href: "https://acme.example/p/" + index }));
+  const action = { text: "Sign in to listen", href: "https://acme.example/voicemail" };
+  assert.deepEqual(fresh({ links: [...padding, action] }).unvouched, { sender: "acme.example", reason: "action" });
+  assert.equal(fresh({ links: padding }).unvouched, undefined);
+});
+
+test("a footer's unsubscribe, preferences and legal links are no reason", () => {
+  const footer = ["Unsubscribe", "Update your preferences", "Manage email preferences", "Privacy Statement"];
+  for (const text of [...footer, "Cookies statement", "User Agreement", "Microsoft Services Agreement"]) {
+    const links = [{ text, href: "https://acme.example/list" }];
+    assert.equal(fresh({ links }).unvouched, undefined, text);
+  }
+  for (const text of ["Sign the agreement", "View your statement"]) {
+    const links = [{ text, href: "https://acme.example/list" }];
+    assert.equal(fresh({ links }).unvouched?.reason, "action", text);
+  }
+});
+
+test("a look-alike letter does not hide a link's request to act", () => {
+  const links = [{ text: "S\u0456gn in", href: "https://acme.example/start" }];
+  assert.deepEqual(fresh({ links }).unvouched, { sender: "acme.example", reason: "action" });
 });
 
 test("a page anyone can publish counts as a link elsewhere, also on a known brand's host", () => {

@@ -209,7 +209,7 @@ test("a new sender's sign-in, pay, verify, review and download links ask, on its
   assert.equal(warned[0].text, "Sign in");
   assert.equal(
     warned[3].reason,
-    "This is the first message from acme-billing.example, and this link asks you to sign in, pay or download something at pay-portal.example.",
+    "This is the first message from acme-billing.example, and this link asks you to sign in, pay or open something at pay-portal.example.",
   );
 });
 
@@ -243,14 +243,31 @@ test("a new sender's action link to a catalog brand opens as usual, unless anyon
   assert.equal(warned[2]?.kind, "new-sender");
 });
 
-test("on a warning the strong findings alone decide which links ask", () => {
+test("on a warning a new sender's action links still ask, after the strong findings", () => {
   const { result, warned } = newSenderWarnings([
     { text: "paypal.com", href: "https://evil-site.net/login" },
     { text: "Pay now", href: "https://pay-portal.example/i" },
+    { text: "Our article", href: "https://acme-billing.example/blog" },
   ]);
+  assert.notEqual(result.label, "Safe");
   assert.equal(result.unvouched, undefined);
   assert.equal(warned[0].kind, "mismatch");
-  assert.equal(warned[1], null);
+  assert.equal(warned[1].kind, "new-sender");
+  assert.equal(warned[2], null);
+});
+
+test("a new sender's action link asks among many links, and a footer link does not", () => {
+  const padding = Array.from({ length: 12 }, (_, index) => ({
+    text: "",
+    href: "https://acme-billing.example/p/" + index,
+  }));
+  const { warned } = newSenderWarnings([
+    ...padding,
+    { text: "Sign in to listen", href: "https://acme-billing.example/voicemail" },
+    { text: "Update your preferences", href: "https://acme-billing.example/list" },
+  ]);
+  assert.equal(warned[12]?.kind, "new-sender");
+  assert.equal(warned[13], null);
 });
 
 test("a new sender's own sign-in or document link alone leaves the message unvouched, and that link asks", () => {

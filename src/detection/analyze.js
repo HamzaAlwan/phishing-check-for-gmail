@@ -23,7 +23,7 @@ import { checkThreadLookalike } from "./thread.js";
 import { borrowedScripts, mixedScript, mixedScriptDetail, mixedWords } from "./scripts.js";
 import { relayPlatform } from "./relays.js";
 import { checkGmailAlert } from "./gmail-alert.js";
-import { isFreeMail, unvouchedSender } from "./unvouched.js";
+import { isFreeMail, newSenderName, unvouchedSender } from "./unvouched.js";
 
 const MIN_OWN_LABEL = 4;
 
@@ -524,14 +524,15 @@ export function analyzeMessage(
   // A warning has stronger things to say, and a note more could fold one of its findings away.
   const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
   const snapshot = { sender, links, attachments, images };
+  // Kept under a warning too: the link guard asks before a new sender's action links whatever the label.
+  const newSender = trust ? null : newSenderName({ sender, domain, firstContact, firstAddress, ownAddress, catalog });
   const unvouched =
-    label === LABELS.safe && !trust
-      ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog })
-      : null;
+    label === LABELS.safe && newSender ? unvouchedSender({ snapshot, domain, score, newSender, catalog }) : null;
   return {
     status: STATUS.checked,
     score,
     label,
+    ...(newSender && { newSender }),
     ...(unvouched && { unvouched }),
     coverage,
     ...linkCoverage,

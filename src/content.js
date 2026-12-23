@@ -1581,6 +1581,8 @@ watchSettings((next) => {
   settingsLoaded = true;
   for (const state of states.values()) {
     setMode(state);
+    // A quiet result draws no banner in Automatic mode and one in Manual mode, so a mode switch shows or hides it.
+    applyChrome(state);
     if (disableAutoHeaders) {
       const effects = commit(state, { type: "release-auto" });
       if (effects?.headerChanged) publishIfChanged();

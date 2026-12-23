@@ -1,8 +1,9 @@
-import { isActionFromNewSender } from "./click-risk.js";
+import { isActionLink } from "./click-risk.js";
 import { senderDomain } from "./domains.js";
 import { inspectLink, unrelatedDestinations } from "./links.js";
 
-// More web links than this is a newsletter's, as for the mail that names the reader (analyze.js).
+// More web links than this is a newsletter's, as for the mail that names the reader (analyze.js): its many sites are
+// no reason. A link that asks the reader to act is one among any number of links, so padding cannot switch it off.
 const MAX_WEB_LINKS = 8;
 
 const isWebLink = ({ href }) => /^\s*https?:/iu.test(String(href ?? ""));
@@ -34,13 +35,13 @@ function sitesElsewhere({ webLinks, inspected, domain, catalog }) {
 // site: a scammer's own domain serves both the mail and the sign-in page.
 function linkReason({ links, domain, catalog }) {
   const webLinks = Array.isArray(links) ? links.filter(isWebLink) : [];
-  if (webLinks.length === 0 || webLinks.length > MAX_WEB_LINKS) return null;
   const inspected = webLinks
     .map((link) => inspectLink(link, catalog, { senderOrganization: domain.organization }))
     .filter(({ kind, destination }) => kind === "checked" && destination);
-  const [site, ...more] = sitesElsewhere({ webLinks, inspected, domain, catalog });
+  const [site, ...more] =
+    webLinks.length > MAX_WEB_LINKS ? [] : sitesElsewhere({ webLinks, inspected, domain, catalog });
   if (site) return { reason: "link", site, moreSites: more.length };
-  return inspected.some((info) => isActionFromNewSender(info, catalog.brands ?? [])) ? { reason: "action" } : null;
+  return inspected.some((info) => isActionLink(info, catalog.brands ?? [])) ? { reason: "action" } : null;
 }
 
 function reasonToAct({ snapshot, score, domain, catalog }) {
@@ -52,15 +53,21 @@ function reasonToAct({ snapshot, score, domain, catalog }) {
   return score > 0 ? { reason: "weak" } : null;
 }
 
-// Why an unflagged message can't be vouched for: its sender is new to the reader and it gives them something to act
-// on. Returns { sender, reason, site?, moreSites? } or null. It adds no points: a new sender is normal. Passed
-// authentication does not change it, because anyone passes for a domain of their own.
-export function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
+// The name of a sender whose first message this is: the address on a free mail service, the domain elsewhere. Null for
+// a sender the reader has had mail from and for the reader's own organisation.
+export function newSenderName({ sender, domain, firstContact, firstAddress, ownAddress, catalog }) {
   if (!domain) return null;
-  const address = snapshot.sender.address.trim().toLowerCase();
+  const address = sender.address.trim().toLowerCase();
   const isFree = isFreeMail(domain, catalog);
   const isNew = isFree ? firstAddress : firstContact;
   if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+  return isFree ? address : domain.organization;
+}
+
+// Why an unflagged message can't be vouched for: its sender is new to the reader and it gives them something to act
+// on. Returns { sender, reason, site?, moreSites? } or null. It adds no points: a new sender is normal. Passed
+// authentication does not change it, because anyone passes for a domain of their own.
+export function unvouchedSender({ snapshot, domain, score, newSender, catalog }) {
   const reason = reasonToAct({ snapshot, score, domain, catalog });
-  return reason && { sender: isFree ? address : domain.organization, ...reason };
+  return reason && { sender: newSender, ...reason };
 }
