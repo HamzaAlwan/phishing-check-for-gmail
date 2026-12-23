@@ -1,6 +1,6 @@
 // Measures the local rules on the synthetic corpus: per-rule help and false alarms, and misses and false alarms
-// per sensitivity, and the evasion survival rate per disguise. Run with `npm run measure`; add `--eml <folder>` to
-// also read phish/ and legit/ .eml files.
+// per sensitivity, the evasion survival rate per disguise, and what the reader sees for each inbox shape. Run with
+// `npm run measure`; add `--eml <folder>` to also read phish/ and legit/ .eml files.
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,6 +14,7 @@ import { isFreeMail } from "../src/detection/unvouched.js";
 import { sensitivities } from "../src/settings.js";
 import { corpus, corpusOptions } from "../tests/fixtures/corpus.js";
 import { ACCEPTED_MISSES, TRANSFORMS, variants } from "../tests/fixtures/evasions.js";
+import { inboxCorpus } from "../tests/fixtures/corpus-inbox.js";
 
 const unchecked = (expect) => (expect?.outOfScope ? "outOfScope" : expect?.arguable ? "arguable" : null);
 
@@ -29,6 +30,66 @@ export function outcomeIfNew(snapshot, options) {
   const result = analyzeMessage(snapshot, { ...options, firstContact: !isFree, firstAddress: isFree });
   if (result.label !== "Safe") return "warned";
   return result.unvouched ? "unvouched" : "quiet";
+}
+
+const OUTCOMES = ["warned", "unvouched", "quiet"];
+
+// What the reader sees for one corpus entry at Standard, with its sender known or new to them.
+export function readerSees(entry, { isNewSender }) {
+  const options = corpusOptions(entry);
+  if (isNewSender) return outcomeIfNew(entry.snapshot, options);
+  const result = analyzeMessage(entry.snapshot, options);
+  if (result.label !== "Safe") return "warned";
+  return result.unvouched ? "unvouched" : "quiet";
+}
+
+const noOutcomes = () => Object.fromEntries(OUTCOMES.map((outcome) => [outcome, 0]));
+const noCases = () => ({ total: 0, known: noOutcomes(), whenNew: noOutcomes() });
+
+// Entries that name an `attackClass` (tests/fixtures/corpus-inbox.js), counted per class and kind by what the reader
+// sees. A written set shows which shapes the rules read; it is no catch rate.
+export function classReport(entries) {
+  const rows = new Map();
+  for (const entry of entries) {
+    if (!rows.has(entry.attackClass)) rows.set(entry.attackClass, { phish: noCases(), legit: noCases() });
+    const cases = rows.get(entry.attackClass)[entry.kind];
+    cases.total++;
+    cases.known[readerSees(entry, { isNewSender: false })]++;
+    cases.whenNew[readerSees(entry, { isNewSender: true })]++;
+  }
+  return rows;
+}
+
+const CLASS_COLUMN = 20;
+const outcomeCells = (counts) => OUTCOMES.map((outcome) => String(counts[outcome]).padStart(7)).join("");
+
+export function formatClassReport(rows) {
+  const lines = [
+    "Inbox shapes: what the reader sees (warned, “Can’t vouch for this sender”, quiet)",
+    "Class".padEnd(CLASS_COLUMN) + "kind   cases  sender known:         sender new:",
+    "".padEnd(CLASS_COLUMN) + "              warned  vouch  quiet   warned  vouch  quiet",
+  ];
+  const totals = { phish: noCases(), legit: noCases() };
+  const line = (name, kind, cases) =>
+    name.padEnd(CLASS_COLUMN) +
+    kind.padEnd(7) +
+    String(cases.total).padStart(5) +
+    " " +
+    outcomeCells(cases.known) +
+    " " +
+    outcomeCells(cases.whenNew);
+  for (const [attackClass, row] of rows) {
+    for (const kind of ["phish", "legit"]) {
+      lines.push(line(attackClass, kind, row[kind]));
+      totals[kind].total += row[kind].total;
+      for (const outcome of OUTCOMES) {
+        totals[kind].known[outcome] += row[kind].known[outcome];
+        totals[kind].whenNew[outcome] += row[kind].whenNew[outcome];
+      }
+    }
+  }
+  for (const kind of ["phish", "legit"]) lines.push(line("all classes", kind, totals[kind]));
+  return lines.join("\n");
 }
 
 export function measure(entries) {
@@ -245,6 +306,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     `Corpus (${corpus.length} cases, ${fromRealMail} anonymised from real mail)\n` + formatReport(measure(corpus)),
   );
   console.log("\n" + formatEvasionReport(evasionReport(corpus)));
+  console.log("\n" + formatClassReport(classReport(inboxCorpus)));
   if (options.eml) {
     const real = await loadEmlFolder(options.eml, options);
     console.log(
