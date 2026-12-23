@@ -3087,6 +3087,17 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     // the /to/ path counts, and only one label below typeform.com; www is Typeform's own site.
     { host: "typeform.com", path: "/to/", name: "Typeform", accountSubdomain: true }
   ];
+  var SHARED_FILE_PATHS = [
+    { host: "drive.google.com", paths: ["/file/", "/drive/folders/", "/open"] },
+    { host: "docs.google.com", paths: ["/document/", "/spreadsheets/", "/presentation/"] },
+    { host: "www.dropbox.com", paths: ["/s/", "/scl/", "/sh/"] },
+    { host: "onedrive.live.com", paths: ["/"] },
+    { host: "1drv.ms", paths: ["/"] }
+  ];
+  function isSharedFile(url) {
+    const entry = SHARED_FILE_PATHS.find(({ host }) => host === url.hostname);
+    return Boolean(entry) && url.pathname !== "/" && entry.paths.some((path) => url.pathname.startsWith(path));
+  }
   var ACCOUNT_LABEL = /^[a-z0-9-]+$/u;
   function hostMatches(entry, host) {
     if (!entry.accountSubdomain) return entry.host === host;
@@ -3434,13 +3445,15 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     };
   }
   var LIST_FOOTER = /\b(?:unsubscribe|preferences|(?:privacy|cookies?) (?:policy|statement|notice)|(?:user|use|services?|processing|licen[cs]e) agreement)\b/iu;
+  var BARE_CUE = /(?<![\p{L}\p{N}])(?:continue|click here)(?![\p{L}\p{N}])/iu;
   function asksToAct(text, url) {
     if (LIST_FOOTER.test(text)) return false;
     return [text, foldConfusables(text)].some(
-      (wording) => hasActionCue(wording, url) || downloadCue(wording) || presentsDocument(wording)
+      (wording) => hasActionCue(wording, url) || downloadCue(wording) || presentsDocument(wording) || BARE_CUE.test(wording)
     );
   }
   function publishedPage(url, destination, catalog) {
+    if (isSharedFile(url)) return { name: "shared file", host: destination.host };
     const page = userContentPage(url, destination);
     return page && (page.listed || !catalogOwned(destination.organization, catalog)) ? page : null;
   }

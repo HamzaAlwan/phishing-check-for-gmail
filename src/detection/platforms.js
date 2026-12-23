@@ -12,6 +12,22 @@ const USER_CONTENT_PATHS = [
   // the /to/ path counts, and only one label below typeform.com; www is Typeform's own site.
   { host: "typeform.com", path: "/to/", name: "Typeform", accountSubdomain: true },
 ];
+// Where the large file services put a file or folder one of their users shares. A link here asks before opening for a
+// new sender (unvouched.js, click-risk.js); it adds no points, because sharing a file is ordinary.
+const SHARED_FILE_PATHS = [
+  { host: "drive.google.com", paths: ["/file/", "/drive/folders/", "/open"] },
+  { host: "docs.google.com", paths: ["/document/", "/spreadsheets/", "/presentation/"] },
+  { host: "www.dropbox.com", paths: ["/s/", "/scl/", "/sh/"] },
+  { host: "onedrive.live.com", paths: ["/"] },
+  { host: "1drv.ms", paths: ["/"] },
+];
+
+export function isSharedFile(url) {
+  const entry = SHARED_FILE_PATHS.find(({ host }) => host === url.hostname);
+  // The bare front page is the service's own.
+  return Boolean(entry) && url.pathname !== "/" && entry.paths.some((path) => url.pathname.startsWith(path));
+}
+
 export const ACCOUNT_LABEL = /^[a-z0-9-]+$/u;
 
 function hostMatches(entry, host) {

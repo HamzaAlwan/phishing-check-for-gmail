@@ -159,6 +159,29 @@ test("a footer's unsubscribe, preferences and legal links are no reason", () => 
   }
 });
 
+test('a bare "Click here" or "Continue" link is a reason', () => {
+  for (const text of ["Click here", "Continue"]) {
+    const links = [{ text, href: "https://acme.example/next" }];
+    assert.deepEqual(fresh({ links }).unvouched, { sender: "acme.example", reason: "action" }, text);
+  }
+});
+
+test("a shared file on a large file service counts as a link elsewhere; the service's own pages do not", () => {
+  const shared = [
+    "https://drive.google.com/file/d/1AbC/view",
+    "https://docs.google.com/document/d/1AbC/edit",
+    "https://www.dropbox.com/scl/fi/abc/plan.pdf",
+    "https://1drv.ms/b/s!abc",
+  ];
+  for (const href of shared) {
+    assert.equal(fresh({ links: [{ text: "The plan", href }] }).unvouched?.reason, "link", href);
+  }
+  for (const href of ["https://drive.google.com/", "https://www.dropbox.com/plans", "https://onedrive.live.com/"]) {
+    const result = fresh({ links: [{ text: "The plan", href }] });
+    assert.notEqual(result.unvouched?.site, new URL(href).hostname, href);
+  }
+});
+
 test("a look-alike letter does not hide a link's request to act", () => {
   const links = [{ text: "S\u0456gn in", href: "https://acme.example/start" }];
   assert.deepEqual(fresh({ links }).unvouched, { sender: "acme.example", reason: "action" });
