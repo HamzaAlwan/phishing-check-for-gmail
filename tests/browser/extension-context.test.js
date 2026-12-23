@@ -191,7 +191,7 @@ test("after a real reload of the extension, the old tab shows the reload notice 
 test("a tab that lost its extension starts no automatic header check for a message opened afterwards", async () => {
   await withFixture(
     async ({ gmail, context }) => {
-      await gmail.locator(".gpc-banner .gpc-label").first().waitFor();
+      await gmail.locator(".gpc-banner .gpc-label").first().waitFor({ state: "attached" });
       // The first message's own automatic check, refused by the harness, ends before the extension goes.
       await gmail.waitForFunction(
         () => document.querySelector(".gpc-banner .gpc-header-button").getAttribute("aria-disabled") !== "true",
@@ -223,7 +223,7 @@ test("a tab that lost its extension starts no automatic header check for a messa
           ),
       );
       // The old copy still checks the new message locally.
-      await gmail.locator(".gpc-banner").nth(1).locator(".gpc-label").waitFor();
+      await gmail.locator(".gpc-banner").nth(1).locator(".gpc-label").waitFor({ state: "attached" });
       await gmail.waitForTimeout(800);
       assert.deepEqual(reads, []);
     },
