@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { withArticles } from "./contrast.js";
-import { withFixture } from "./harness.js";
+import { askForCheck, assertSilent, withFixture } from "./harness.js";
 
 const reader = await readFile(new URL("../../src/providers/gmail.js", import.meta.url), "utf8");
 
@@ -99,22 +99,30 @@ test("reader: an over-long heading and sentence are capped", async () => {
 async function banner(gmail) {
   const node = gmail.locator(".gpc-banner");
   await node.locator(".gpc-label").waitFor();
+  const score = node.getByText(/^\d+ \/ 100$/u);
   const toggle = node.locator(".gpc-details-toggle");
   if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
   return {
     label: await node.locator(".gpc-label").textContent(),
-    score: await node.getByText(/^\d+ \/ 100$/u).textContent(),
+    score: (await score.count()) ? await score.textContent() : null,
     text: await node.locator(".gpc-details").innerText(),
   };
 }
 
 const run = (page, check) => withFixture(check, page, { mode: "automatic", settings: { autoHeaders: false } });
 
-test("the spam notice gives a note under Sender and stays unflagged with a score of 0", async () => {
-  await run(withArticles(message(SPAM, PLAIN)), async ({ gmail, unexpected }) => {
-    const { label, score, text } = await banner(gmail);
+// A quiet message draws no banner until the reader asks for the check.
+async function askedBanner(gmail, context) {
+  await assertSilent(gmail.locator(".gpc-banner"));
+  await askForCheck(context);
+  return banner(gmail);
+}
+
+test("the spam notice gives a note under Sender and stays unflagged, with no score", async () => {
+  await run(withArticles(message(SPAM, PLAIN)), async ({ gmail, context, unexpected }) => {
+    const { label, score, text } = await askedBanner(gmail, context);
     assert.equal(label, "No strong warning signs");
-    assert.equal(score, "0 / 100");
+    assert.equal(score, null);
     assert.match(text, /Gmail shows its own notice on this message: “Why is this message in spam\?”\./u);
     assert.match(text, /A message in Spam is not always phishing\./u);
     assert.deepEqual(unexpected, []);
@@ -131,10 +139,10 @@ test("Google's danger wording makes the message Suspicious and quotes Gmail's se
 });
 
 test("an imitation of the box inside the body gives nothing", async () => {
-  await run(withArticles(message("", SCAM + PLAIN)), async ({ gmail }) => {
-    const { label, score, text } = await banner(gmail);
+  await run(withArticles(message("", SCAM + PLAIN)), async ({ gmail, context }) => {
+    const { label, score, text } = await askedBanner(gmail, context);
     assert.equal(label, "No strong warning signs");
-    assert.equal(score, "0 / 100");
+    assert.equal(score, null);
     assert.doesNotMatch(text, /Gmail shows its own notice|Gmail itself warns/u);
   });
 });
