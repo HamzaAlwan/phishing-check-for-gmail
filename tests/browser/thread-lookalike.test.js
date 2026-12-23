@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { thread, withFixture } from "./harness.js";
+import { assertSilent, thread, withFixture } from "./harness.js";
 
 const message = (id, name, address, body) =>
   [
@@ -43,13 +43,13 @@ test("a message is rescored when an earlier participant appears in the thread", 
   await withFixture(
     async ({ gmail }) => {
       const banners = gmail.locator(".gpc-banner");
-      await banners.nth(0).locator(".gpc-label").getByText("No strong warning signs", { exact: true }).waitFor();
+      await assertSilent(banners.nth(0));
       await gmail.evaluate(
         (html) => document.querySelector("article").insertAdjacentHTML("beforebegin", html),
         message("t0", "Anna Berg", "anna@northwind.com", "Here is invoice 4471 for March."),
       );
       await banners.nth(1).locator(".gpc-label").getByText("Suspicious", { exact: true }).waitFor();
-      assert.equal(await banners.nth(0).locator(".gpc-label").textContent(), "No strong warning signs");
+      await assertSilent(banners.nth(0));
     },
     thread.replace(
       /<article[\s\S]*<\/article>/u,
