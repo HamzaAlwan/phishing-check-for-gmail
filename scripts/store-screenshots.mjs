@@ -3,7 +3,7 @@
 import { mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
-import { openExtensionPage, withFixture } from "../tests/browser/harness.js";
+import { forgetAllSenders, openExtensionPage, withFixture } from "../tests/browser/harness.js";
 import { MESSAGES, article } from "../tests/browser/contrast.js";
 
 const out = resolve("docs/store/screenshots");
@@ -41,6 +41,17 @@ function mailPage(subject, ...articles) {
 }
 
 const LOW_PAGE = mailPage("October invoice", MESSAGES.low);
+// An ordinary-looking first message whose one link asks the reader to open something on the sender's own site.
+const NEW_SENDER_PAGE = mailPage(
+  "A proposal for the spring programme",
+  article(
+    "Tess Varga",
+    "tess@fernlow.example",
+    "<p>Hi Sam,</p><p>It was good to hear about your plans for the spring. I have put a short proposal together for you.</p>" +
+      '<p><a id="document" href="https://fernlow.example/documents/spring-programme">View document</a></p><p>Best,<br>Tess</p>',
+    "4001",
+  ),
+);
 const SUSPICIOUS_PAGE = mailPage(
   "Your order guide",
   article(
@@ -79,16 +90,20 @@ const step = async (name, run) => {
   }
 };
 
-await step("1-low-risk", () =>
+await step("1-new-sender", () =>
   withFixture(
-    async ({ gmail }) => {
+    async ({ gmail, context }) => {
       await gmail.setViewportSize({ width: WIDTH, height: HEIGHT });
+      // A sender is new only against a history that has been running for a while.
+      await forgetAllSenders(gmail, context);
+      await gmail.locator('#document[data-gpc-flag="new-sender"]').waitFor({ state: "attached" });
       await gmail.locator(".gpc-banner .gpc-label").waitFor();
-      await closeDetails(gmail);
+      // Open, the banner gives its whole reason; closed, it cuts the sentence to one line.
+      await openDetails(gmail);
       await settle(gmail);
-      await save(gmail, "1-low-risk");
+      await save(gmail, "1-new-sender");
     },
-    LOW_PAGE,
+    NEW_SENDER_PAGE,
     opts,
   ),
 );

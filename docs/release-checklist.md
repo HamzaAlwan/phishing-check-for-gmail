@@ -60,7 +60,7 @@ Answers for the Chrome Web Store "Privacy practices" tab, from what the code doe
 
 The store takes up to five screenshots at 1280 × 800. `node scripts/store-screenshots.mjs` makes eight of them in `docs/store/screenshots/`: the real extension, loaded in Chromium, on a plain unbranded mail page with fictional senders. Run it again after a change to anything the screenshots show. To make one, pass its name, for example `node scripts/store-screenshots.mjs 4-popup`.
 
-- [x] `1-low-risk`: an ordinary message with the collapsed banner reading **No strong warning signs**.
+- [x] `1-new-sender`: a first message from a new sender, with the **Can’t vouch for this sender** banner open: the reason and what to do.
 - [x] `2-suspicious`: a **Suspicious** message with the banner open: reasons, What to do, and the score.
 - [x] `3-likely-link`: a **Likely phishing** message with a flagged link and the click warning (**Goes to …** with the address to select, and Cancel).
 - [x] `4-popup`: the toolbar popup over a thread of three checked messages.
