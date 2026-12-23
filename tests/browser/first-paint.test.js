@@ -2,7 +2,7 @@
 // notes, per animation frame, where the email body and the banner's buttons are and what the label says.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { conversation, thread, withFixture } from "./harness.js";
+import { assertSilent, conversation, thread, withFixture } from "./harness.js";
 
 const recorder = () => {
   globalThis.__record = () => {
@@ -67,6 +67,8 @@ const article = (id) =>
   '<div class="ii gt"><div class="a3s aiL"><p>Read the guide at <a href="https://support.shop.example/help">shop.example</a>.</p></div></div></article>';
 
 const page = thread.replace("<title>", "<script>(" + recorder.toString() + ")()</script><title>");
+// A quiet message draws no banner in Automatic mode, so the frames that follow a banner use a warning.
+const toWarning = (html) => html.replaceAll("https://support.shop.example/help", "https://different.example/guide");
 const settle = (gmail) =>
   gmail.waitForFunction(() => __frames.at(-1).t > 2400, null, { timeout: 4000 }).then(() => gmail.waitForTimeout(200));
 
@@ -80,10 +82,13 @@ for (const mode of ["automatic", "manual"]) {
         // The font is decoded while settings load, so the action bar never changes width after its first paint.
         assert.equal(loaded.actionLayouts, 1, (loaded.layouts ?? []).join(" | "));
         // Gmail opens a further message in the thread in one DOM change, as here.
-        await gmail.evaluate((html) => {
-          __record();
-          document.querySelector("main").insertAdjacentHTML("beforeend", html);
-        }, article("opened"));
+        await gmail.evaluate(
+          (html) => {
+            __record();
+            document.querySelector("main").insertAdjacentHTML("beforeend", html);
+          },
+          mode === "automatic" ? toWarning(article("opened")) : article("opened"),
+        );
         await settle(gmail);
         const opened = summarise(await gmail.evaluate(() => __frames));
         t.diagnostic("message opened " + JSON.stringify(opened));
@@ -93,11 +98,33 @@ for (const mode of ["automatic", "manual"]) {
         assert.equal(opened.actionLayouts, 1);
         assert.equal(opened.labels.length, 1, opened.labels.join(" -> "));
       },
-      page,
+      mode === "automatic" ? toWarning(page) : page,
       { mode },
     );
   });
 }
+
+test("a quiet message opens with no banner in any frame and its text does not move", async () => {
+  await withFixture(
+    async ({ gmail }) => {
+      await settle(gmail);
+      await gmail.evaluate((html) => {
+        __record();
+        document.querySelector("main").insertAdjacentHTML("beforeend", html);
+      }, article("opened"));
+      await settle(gmail);
+      const frames = await gmail.evaluate(() => __frames);
+      await assertSilent(gmail.locator('[data-message-id="opened"] .gpc-banner'));
+      assert.deepEqual(
+        frames.filter(({ banner }) => banner),
+        [],
+      );
+      assert.equal(new Set(frames.map(({ bodyTop }) => bodyTop).filter((top) => top !== null)).size, 1);
+    },
+    page,
+    { mode: "automatic" },
+  );
+});
 
 test("the first check uses the stored sensitivity and mode, never the defaults", async (t) => {
   // A brand name on another domain scores 24: no warning at Standard (the default), Suspicious at High.
@@ -133,10 +160,13 @@ for (const [name, delay] of [
     await withFixture(
       async ({ gmail }) => {
         await gmail.waitForTimeout(delay);
-        await gmail.evaluate((html) => {
-          __record();
-          document.querySelector("main").insertAdjacentHTML("beforeend", html);
-        }, `<article class="adn ads" data-message-id="single">${header}${body}</article>`);
+        await gmail.evaluate(
+          (html) => {
+            __record();
+            document.querySelector("main").insertAdjacentHTML("beforeend", html);
+          },
+          `<article class="adn ads" data-message-id="single">${header}${toWarning(body)}</article>`,
+        );
         await settle(gmail);
         const single = summarise(await gmail.evaluate(() => __frames));
         // Only the staged message is on the page, so the recorder follows its body.
@@ -148,7 +178,7 @@ for (const [name, delay] of [
         await gmail.waitForTimeout(120);
         await gmail.evaluate(
           (html) => document.querySelector('[data-message-id="staged"]').insertAdjacentHTML("beforeend", html),
-          body,
+          toWarning(body),
         );
         await settle(gmail);
         const staged = summarise(await gmail.evaluate(() => __frames));
@@ -214,7 +244,7 @@ test("two tabs recording sender history at the same moment both keep their entry
       await second.locator(".gD").evaluate((node) => node.setAttribute("email", "help@other-shop.example"));
       await second.waitForTimeout(200);
       await worker.evaluate(() => chrome.storage.sync.set({ mode: "automatic" }));
-      for (const page of [gmail, second]) await page.locator(".gpc-label").waitFor();
+      for (const page of [gmail, second]) await page.locator(".gpc-label").waitFor({ state: "attached" });
       const entries = await worker.evaluate(async () => {
         for (let attempt = 0; attempt < 100; attempt++) {
           const { senderHistory } = await chrome.storage.local.get("senderHistory");
