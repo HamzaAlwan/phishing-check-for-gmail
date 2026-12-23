@@ -67,7 +67,7 @@ Use desktop Chrome 123 or later. The extension comes prebuilt, so you can instal
 
 To update an unpacked installation, update the files in the same folder, click **Reload** on the extension’s card in `chrome://extensions`, then refresh Gmail. Keep that folder in place so Chrome can load it. [Chrome’s unpacked extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
 
-A slide deck that walks through how the extension works, how to use it, and how to install it is in [`docs/presentation/`](docs/presentation/Phishing-Check-for-Gmail.pdf) (PowerPoint and PDF).
+A slide deck that walks through how the extension works, how to use it, and how to install it is in [`docs/presentation/`](docs/presentation/Phishing-Check-for-Gmail.pptx) (PowerPoint).
 
 ## Try it and change settings
 
