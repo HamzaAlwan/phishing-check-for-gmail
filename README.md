@@ -84,7 +84,7 @@ Short answers. The same questions are on the Settings page, under **Frequently a
 #### What happens when I open an email?
 
 1. The extension reads the open message in Chrome: the sender’s name and address, where the links really go, the wording, and the names of attached files.
-2. Local rules add points to a score out of 100. A banner above the message shows the result: **No strong warning signs**, **Can’t vouch for this sender**, **Suspicious** or **Likely phishing**.
+2. Local rules add points to a score out of 100. When there is something to act on, a banner above the message shows the result: **Can’t vouch for this sender**, **Suspicious** or **Likely phishing**. Otherwise the message gets no banner, and the toolbar popup reads **No strong warning signs**.
 3. The extension asks Gmail for the message’s authentication results (SPF, DKIM and DMARC) and adds them to the result.
 4. **Details** in the banner explains why, and what to do.
 5. If you set it up, **Review with AI** asks an AI model for a second opinion.
@@ -93,9 +93,9 @@ Steps 1 to 4 run on their own in Automatic scan mode. In Manual scan mode, a che
 
 #### Does “No strong warning signs” mean the email is safe?
 
-No. **No strong warning signs** means the score stayed below the first warning level on what the extension could read.
+No. The toolbar popup reads **No strong warning signs** when the score stayed below the first warning level on what the extension could read. The extension draws no banner on such a message, because a banner on every email would read as “safe”, also on phishing the rules miss.
 
-**Can’t vouch for this sender** means the same, and that the sender is new to you and the message has a link to another site, an attachment or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.
+**Can’t vouch for this sender** means the same, and that the sender is new to you and the message has a link to another site, a link that asks you to sign in or open something, an attachment, text inside images or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.
 
 The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 55% and High flagged 61%. Still take care with any request for a password, a payment or personal details.
 
@@ -135,7 +135,7 @@ Trust takes up to 10 points off weak signs. Strong signs keep their warning, eve
 
 1. Leave its links, attachments and phone numbers alone.
 2. In Gmail, choose **Report phishing** from the message menu.
-3. Open **Details** and select **Missed something? Report a miss**. This saves a note on this device, like a false alarm note.
+3. Open the toolbar popup and select **More actions**, then **Missed phishing**. On a **Can’t vouch for this sender** banner, **Details** ends with **Missed something? Report a miss**. Either saves a note on this device, like a false alarm note.
 
 To get more warnings, set **Sensitivity** to High in **Settings → Local checks**. High warns on weaker signs and gives more false alarms.
 

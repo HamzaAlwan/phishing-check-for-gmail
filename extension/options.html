@@ -259,7 +259,7 @@
             <div class="faq-answer">
               <ol>
                 <li>The extension reads the open message in Chrome: the sender’s name and address, where the links really go, the wording, and the names of attached files.</li>
-                <li>Local rules add points to a score out of 100. A banner above the message shows the result: <strong>No strong warning signs</strong>, <strong>Can’t vouch for this sender</strong>, <strong>Suspicious</strong> or <strong>Likely phishing</strong>.</li>
+                <li>Local rules add points to a score out of 100. When there is something to act on, a banner above the message shows the result: <strong>Can’t vouch for this sender</strong>, <strong>Suspicious</strong> or <strong>Likely phishing</strong>. Otherwise the message gets no banner, and the toolbar popup reads <strong>No strong warning signs</strong>.</li>
                 <li>The extension asks Gmail for the message’s authentication results (SPF, DKIM and DMARC) and adds them to the result.</li>
                 <li><strong>Details</strong> in the banner explains why, and what to do.</li>
                 <li>If you set it up, <strong>Review with AI</strong> asks an AI model for a second opinion.</li>
@@ -270,8 +270,8 @@
           <details class="faq-item">
             <summary>Does “No strong warning signs” mean the email is safe?</summary>
             <div class="faq-answer">
-              <p>No. <strong>No strong warning signs</strong> means the score stayed below the first warning level on what the extension could read.</p>
-              <p><strong>Can’t vouch for this sender</strong> means the same, and that the sender is new to you and the message has a link to another site, an attachment or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.</p>
+              <p>No. The toolbar popup reads <strong>No strong warning signs</strong> when the score stayed below the first warning level on what the extension could read. The extension draws no banner on such a message, because a banner on every email would read as “safe”, also on phishing the rules miss.</p>
+              <p><strong>Can’t vouch for this sender</strong> means the same, and that the sender is new to you and the message has a link to another site, a link that asks you to sign in or open something, an attachment, text inside images or a weak warning sign. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use.</p>
               <p>The rules are a second pair of eyes, not a filter. In tests on public collections of real phishing emails, Standard sensitivity flagged 55% and High flagged 61%. Still take care with any request for a password, a payment or personal details.</p>
             </div>
           </details>
@@ -321,7 +321,7 @@
               <ol>
                 <li>Leave its links, attachments and phone numbers alone.</li>
                 <li>In Gmail, choose <strong>Report phishing</strong> from the message menu.</li>
-                <li>Open <strong>Details</strong> and select <strong>Missed something? Report a miss</strong>. This saves a note on this device, like a false alarm note.</li>
+                <li>Open the toolbar popup and select <strong>More actions</strong>, then <strong>Missed phishing</strong>. On a <strong>Can’t vouch for this sender</strong> banner, <strong>Details</strong> ends with <strong>Missed something? Report a miss</strong>. Either saves a note on this device, like a false alarm note.</li>
               </ol>
               <p>To get more warnings, set <strong>Sensitivity</strong> to High in <strong>Local checks</strong>. High warns on weaker signs and gives more false alarms.</p>
             </div>

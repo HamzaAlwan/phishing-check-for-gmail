@@ -46,9 +46,9 @@
         <h2 id="help-labels-title">What each result means</h2>
         <dl class="help-terms">
           <dt>No strong warning signs</dt>
-          <dd>The score stayed below the first warning level on everything the extension could read. Weak signs can still be listed under Details. Shortened to <strong>No strong signs</strong> in the popup’s message list. Phishing can get this result too, so take care with requests for passwords, payments or personal details.</dd>
+          <dd>The score stayed below the first warning level on everything the extension could read. A message with this result gets no banner in Gmail, because a banner on every email would read as “safe”. The toolbar popup shows the label, and weak signs can still be listed there under Details. Shortened to <strong>No strong signs</strong> in the popup’s message list. Phishing can get this result too, so take care with requests for passwords, payments or personal details.</dd>
           <dt>Can’t vouch for this sender</dt>
-          <dd>The score stayed below the first warning level, but this is the first message from this sender on this device, and it has a link to another site, an attachment or a weak warning sign. New senders are normal, so this is not a warning. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use. Shortened to <strong>New sender</strong> in the popup’s message list. It starts after two weeks of use, once the extension has seen who writes to you.</dd>
+          <dd>The score stayed below the first warning level, but this is the first message from this sender on this device, and it has a link to another site, a link that asks you to sign in or open something, an attachment, text inside images or a weak warning sign. New senders are normal, so this is not a warning. If it asks you to sign in, pay or share something, confirm it through a site or phone number you already use. Shortened to <strong>New sender</strong> in the popup’s message list. It starts after two weeks of use, once the extension has seen who writes to you.</dd>
           <dt>Suspicious</dt>
           <dd>Some warning signs were found. Read <strong>What to do</strong> and <strong>Why</strong> before you click a link, open an attachment or reply. Many suspicious messages are genuine; the findings say what to check.</dd>
           <dt>Likely phishing</dt>
@@ -81,7 +81,7 @@
 
       <section id="help-details" aria-labelledby="help-details-title" tabindex="-1">
         <h2 id="help-details-title">What Details shows</h2>
-        <p>The banner above the message shows the label and the score. While Details is closed, it also states the authentication result in one sentence, such as <strong>Authentication did not pass: DMARC Fail.</strong> <strong>Details</strong> opens the rest, in this order:</p>
+        <p>A banner appears above a message only when there is something to act on. It shows the label, and a warning’s score. While Details is closed, it also states the authentication result in one sentence, such as <strong>Authentication did not pass: DMARC Fail.</strong> A pass is never stated alone, because a scammer’s own domain passes too. <strong>Details</strong> opens the rest, in this order:</p>
         <dl class="help-terms">
           <dt>Why</dt>
           <dd>One sentence from the two strongest findings.</dd>
@@ -94,13 +94,13 @@
           <dt>Authentication</dt>
           <dd>Shown when Gmail’s headers were read. <strong>SPF</strong> checks whether the sending server may send mail for the sender’s domain. <strong>DKIM</strong> checks the sending domain’s signature on the message. <strong>DMARC</strong> checks that the From address matches a domain that passed SPF or DKIM. Forwarded mail and mailing lists can fail these checks harmlessly. When SPF or DKIM passed only for another organisation’s domain, such as a mailing service’s, the summary names that domain: Gmail shows such mail with “via” beside the sender. The passing results then say nothing about the From address, and this adds no points.</dd>
         </dl>
-        <p>The warning levels and how the score adds up come last.</p>
+        <p>The warning levels and how the score adds up come last. A result without a warning ends with what the rules never read: attachment contents, the pages behind links, and text inside images.</p>
       </section>
 
       <section id="help-links" aria-labelledby="help-links-title" tabindex="-1">
         <h2 id="help-links-title">Link warnings and the thread summary</h2>
         <p>In a checked message, a link with a serious finding gets a wavy red underline, and pointing at it shows where it really goes. Clicking it first shows a small warning with what the link text shows and the real destination. <strong>Cancel</strong> keeps you in Gmail. To continue, select the real address in the warning; it opens in a new tab. On a flagged message only serious findings ask first, such as link text that shows one site while the link goes to another. When the banner says <strong>Can’t vouch for this sender</strong>, links that ask you to sign in, pay or download ask first too; they get a dotted line instead of the red one. You can turn this off in <a href="options.html#local-settings">Settings, Local checks</a>.</p>
-        <p>With two or more messages open in a conversation, a line above the first reads, for example, <strong>Phishing check · 3 messages:</strong> followed by one button per result, such as <strong>1 likely phishing</strong> and <strong>2 with no strong warning signs</strong>. A button moves to the first message with that result.</p>
+        <p>With two or more messages open in a conversation, a line above the first reads, for example, <strong>Phishing check · 3 messages:</strong> followed by one button per result, such as <strong>1 likely phishing</strong> and <strong>1 new sender</strong>. Messages with nothing to act on are not counted. A button moves to the first message with that result.</p>
       </section>
 
       <section id="help-ai" aria-labelledby="help-ai-title" tabindex="-1">
