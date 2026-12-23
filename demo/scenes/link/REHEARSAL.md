@@ -68,3 +68,7 @@ Gate (`demo/out/shots/v2/link-gate.png`): `rehearsal passed (necessary, not suff
 Recording: `docs/videos/link.mp4` 874 KB, `link.webm` 1031 KB, `link-poster.png` 142 KB; 1280 x 800, 60 fps, 13.6 s, 816 frames; the recorder ended `seam: the frame after the last saved frame starts the next loop`; the first and last saved frames are byte-identical, and the last 40 saved frames are identical. Checked frames: `demo/out/check-link-v2/opening.png` (0.5 s), `payoff.png` (6.4 s, the warning), `final.png`.
 
 Unresolved: in the payoff a sliver of the window's pager chevron shows at the right edge under the feather.
+
+## 2026-12-23: the warning has no "Open anyway"
+
+The dialog is drawn as link-guard.js now builds it (checked against the built extension, `reports/demo-probe/new-sender.mjs`): "Link text", "Goes to" with the destination as a control, "To continue, select the address." and Cancel. The story and timings are unchanged; the cursor still goes to Cancel. The mismatch warning still has no reason sentence (probe `reports/demo-probe/probe-link.mjs`: same text and destination). Fixed on the way: the kit's reset dropped the dialog's paragraph margins (`shared/link-guard.css`). Gate: `rehearsal passed`.

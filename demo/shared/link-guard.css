@@ -97,7 +97,7 @@
   transition: transform var(--gpc-motion-standard) var(--gpc-ease-out);
 }
 
-.gpc-link-warning p {
+.gpc-link-warning.gpc-link-warning p {
   margin: 0 0 8px;
 }
 .gpc-link-warning-title {
@@ -106,8 +106,9 @@
 .gpc-link-warning-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   gap: 4px 12px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 .gpc-link-warning-row {
   display: contents;
@@ -119,6 +120,12 @@
   margin: 0;
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+/* The destination is the way through: drawn as a control, with the edge that keeps 3:1 against the dialog */
+.gpc-link-warning .gpc-button.gpc-link-address.ss-button {
+  max-inline-size: 100%;
+  box-shadow: inset 0 0 0 1px var(--gpc-control-edge);
+  text-align: start;
 }
 .gpc-link-warning-actions {
   display: flex;

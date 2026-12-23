@@ -404,3 +404,10 @@
   text-decoration-color: #c5221f;
   background-color: color-mix(in oklab, #c5221f 10%, transparent);
 }
+/* a[data-gpc-flag="new-sender"]: no finding, so a dotted line without tint, in the neutral banner's blue-grey */
+.gpc-flag.gpc-flag[data-flagged='new-sender'] {
+  text-decoration-style: dotted;
+  text-decoration-color: #455d7b;
+  text-decoration-thickness: 2px;
+  background-color: transparent;
+}
