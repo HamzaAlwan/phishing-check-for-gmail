@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MESSAGES, withArticles } from "./contrast.js";
-import { openExtensionPage, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, openExtensionPage, withFixture } from "./harness.js";
 
 async function storedNotes(context, gmail) {
   const page = await openExtensionPage(context, gmail, "options.html");
@@ -111,10 +111,11 @@ test("a double click on the banner's Undo ends with the note removed", async () 
 
 test("a low-risk banner with details offers Report a miss", async () => {
   await withFixture(
-    async ({ gmail }) => {
+    async ({ gmail, context }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
-      await banner.getByRole("button", { name: "Details", exact: true }).click();
+      await assertSilent(banner);
+      // Asking for the check shows the banner with its details open.
+      await askForCheck(context);
       await banner.getByRole("button", { name: "Missed something? Report a miss" }).waitFor();
     },
     withArticles(MESSAGES.low.replace("Hi,", "Dear customer,")),
