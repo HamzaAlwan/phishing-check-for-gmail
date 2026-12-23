@@ -6,13 +6,17 @@ Gmail is a trademark of Google LLC. Use of this trademark is subject to Google P
 
 ## See it work
 
-Eight short clips show what the extension does. Each is a drawn illustration of the extension in an unbranded mail client, not a screen recording: the messages and senders are fictional, and every result, label and sentence is what the extension really returns for that message. Select a clip to open it as a video.
+Seven short clips show what the extension does. Each is a drawn illustration of the extension in an unbranded mail client, not a screen recording: the messages and senders are fictional, and every result, label and sentence is what the extension really returns for that message. Select a clip to open it as a video.
 
-### A message with no warning signs
+### A message with nothing to report
 
-The check runs as the message opens, and the extension then reads the message’s authentication headers by itself. The banner stays quiet: **No strong warning signs**, with the SPF, DKIM and DMARC results under it.
+The check runs as the message opens. When it finds nothing to act on, it shows nothing in the message, because a line saying “no warning signs” on every email would read as “safe”, also on phishing the rules miss. The toolbar popup shows the result when you ask.
 
-[![The inbox, then a message opens and its banner reads No strong warning signs, 0 of 100. A moment later the authentication results appear under it: SPF, DKIM and DMARC pass.](docs/videos/low-risk.gif)](docs/videos/low-risk.mp4)
+### A first message from a new sender
+
+Nothing in the message breaks a rule, but the sender is new and the link asks you to open a document. The banner reads **Can’t vouch for this sender**, and a click on the link asks first.
+
+[![The inbox, then a first message from a new sender opens and its banner reads Can’t vouch for this sender. A click on the View document link opens a warning with the reason, where only selecting the address continues.](docs/videos/new-sender.gif)](docs/videos/new-sender.mp4)
 
 ### A suspicious message
 
@@ -40,13 +44,11 @@ A triangle before a sender’s name marks a sender whose name claims a known bra
 
 ### Message headers: a forged sender on the real domain
 
-Here the sender’s address is exactly right, so the local check finds nothing. The message’s authentication headers tell another story: SPF and DMARC failed, and the banner changes to **Suspicious**. The extension reads the headers by itself after the local check.
+Here the sender’s address is exactly right, so the local check finds nothing and shows nothing. The message’s authentication headers tell another story: SPF and DMARC failed, and a **Suspicious** banner appears. The extension reads the headers by itself after the local check.
 
-[![A message from the bank’s real address opens with no strong warning signs. The headers are read without a click, and the banner changes to Suspicious because SPF and DMARC failed.](docs/videos/headers.gif)](docs/videos/headers.mp4)
+[![A message from the bank’s real address opens with no banner. The headers are read without a click, and a Suspicious banner appears because SPF and DMARC failed.](docs/videos/headers.gif)](docs/videos/headers.mp4)
 
-With **Check Gmail headers automatically** turned off in Settings, one click on **Check headers** reads them.
-
-[![The same message with automatic header checks turned off. A click on Check headers reads the headers, and the banner changes to Suspicious.](docs/videos/headers-click.gif)](docs/videos/headers-click.mp4)
+With **Check Gmail headers automatically** turned off in Settings, **Check headers** in the toolbar popup reads them.
 
 ### The optional AI second opinion
 

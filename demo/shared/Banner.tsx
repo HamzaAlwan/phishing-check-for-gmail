@@ -11,7 +11,7 @@ import './auto-headers.css'
 // message in shared/story.ts unless `result` names another. Two moments:
 //   phase "not-checked"  the label "Not checked" and Check headers: the banner before a result (automatic mode)
 //   phase "result"       the result; `open` shows the details, as the real banner does on a warning
-// `result` is another message's result (low-risk-story.ts, likely-phishing-story.ts); without it the banner shows
+// `result` is another message's result (new-sender-story.ts, likely-phishing-story.ts); without it the banner shows
 // story.ts's Suspicious result. A result without `details` is the concise low-risk banner: the summary line only,
 // no Details button and nothing to open (renderReport's "concise" mode).
 // `ai` adds Review with AI, shown when an AI provider is connected (video 4). `aiLabel` is that button's label as
@@ -27,6 +27,8 @@ import './auto-headers.css'
 // The five videos made after automatic header checks became the default add, all optional (auto-headers.css):
 //   result `authNote`         the summary sentence that restates the results row; applyChrome (src/content.js) shows it
 //                             only while the details are closed
+//   result `unvouched`        the neutral "Can’t vouch" banner's one-line sentence, and `flaggedNote` the count of links
+//                             that ask first; its Details button is there (`expandable`) though no video opens it
 //   result `summaryAuth`      the results row a concise banner draws in its summary, titled (renderReport's concise
 //                             branch)
 //   details `auth`            the titled Authentication section after the findings, when no check failed
@@ -68,8 +70,12 @@ export interface AuthResults {
 export interface BannerResult {
   /** displayRiskLabel(result.label) */
   label: string
-  risk: 'safe' | 'suspicious' | 'likely-phishing'
+  risk: 'safe' | 'unvouched' | 'suspicious' | 'likely-phishing'
+  /** Empty where the banner shows none: beside a result without a warning */
   score: string
+  unvouched?: string
+  flaggedNote?: string
+  expandable?: boolean
   /** The summary sentences after the score */
   notes: readonly string[]
   /** The sentence that restates the results row, shown after the score only while the details are closed */
@@ -155,9 +161,13 @@ export function Banner({ phase, open, result: result_,  ai = false, aiLabel = BU
                 its first letter; the default result keeps the roll its video was recorded with. */}
             <Roll className="gpc-label__text" align={result_ ? 'start' : undefined}>{result ? shown.label : NOT_CHECKED}</Roll>
           </strong>
+          {(sequence ?? [shown]).some((item) => item.score) && (
           <span className="gpc-summary-note gpc-summary-score" data-hidden={!result || undefined}>
             {sequence ? <Roll align="start">{shown.score}</Roll> : shown.score}
           </span>
+          )}
+          {result && shown.unvouched && <span className="gpc-summary-note gpc-unvouched-note">{shown.unvouched}</span>}
+          {result && shown.flaggedNote && <span className="gpc-flagged-note">{shown.flaggedNote}</span>}
           {[...notes, ...authNotes.filter((note) => !notes.includes(note))].map((note) =>
             noteExit === 'collapse' ? (
             // The sentence's slot closes after it fades, and opens before it fades in
@@ -223,8 +233,8 @@ export function Banner({ phase, open, result: result_,  ai = false, aiLabel = BU
             </span>
           </span>
           )}
-          {details && (
-          <span className="gpc-reveal" data-open={(result && hasDetails) || undefined}>
+          {(details || shown.expandable) && (
+          <span className="gpc-reveal" data-open={(result && (hasDetails || shown.expandable)) || undefined}>
             <span className="gpc-reveal__clip">
               <span className="gpc-reveal__pad">
               <Button

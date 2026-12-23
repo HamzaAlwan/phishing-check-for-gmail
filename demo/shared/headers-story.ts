@@ -12,8 +12,8 @@ import type { BannerResult } from './Banner'
 // The banner texts are not written for the video: they are what the extension produced for exactly this input, at the
 // default Standard sensitivity, automatic mode, no first-contact signal, with the extension's own functions run on the
 // repository's src/ (reports/headers-probe/probe.mjs, kept out of git; its output final.json):
-//   analyzeMessage (src/detection/analyze.js), no headers  -> "Safe" (shown "No strong warning signs"), 0, no
-//                                                             findings: the concise low-risk banner
+//   analyzeMessage (src/detection/analyze.js), no headers  -> "Safe", 0, no findings: nothing to act on, so
+//                                                             no banner (src/session/silence.js)
 //   inspectHeaders (src/detection/headers.js), fromGmail   -> binding "strong", context "gmail" (one Received line from
 //                                                             mx.google.com and one Authentication-Results by it, before
 //                                                             the From line), SPF fail, DKIM none, DMARC fail
@@ -81,7 +81,8 @@ export const HEADER_BUTTON = {
   checking: 'Checking headers…',
 } as const
 
-/** The first result, before any headers: the concise low-risk banner (renderReport's "concise" mode). */
+/** The banner of a message with nothing to report. No message draws it since src/session/silence.js; only
+ * shared/HeadersScene.tsx (the retired headers-click video) still reads it. */
 export const LOCAL_RESULT: BannerResult = {
   /** displayRiskLabel(LABELS.safe) */
   label: 'No strong warning signs',
