@@ -11,7 +11,7 @@ import './auto-headers.css'
 // message in shared/story.ts unless `result` names another. Two moments:
 //   phase "not-checked"  the label "Not checked" and Check headers: the banner before a result (automatic mode)
 //   phase "result"       the result; `open` shows the details, as the real banner does on a warning
-// `result` is another message's result (low-risk-story.ts, likely-phishing-story.ts); without it the banner shows
+// `result` is another message's result (new-sender-story.ts, likely-phishing-story.ts); without it the banner shows
 // story.ts's Suspicious result. A result without `details` is the concise low-risk banner: the summary line only,
 // no Details button and nothing to open (renderReport's "concise" mode).
 // `ai` adds Review with AI, shown when an AI provider is connected (video 4). `aiLabel` is that button's label as
