@@ -69,8 +69,8 @@ test("passing authentication and a Reply-To on the sender's own domain show no f
         await banner.getByRole("button", { name: "Headers retrieved", exact: true }).getAttribute("aria-disabled"),
         "true",
       );
-      await banner.getByRole("button", { name: "Details", exact: true }).click();
-      assert.equal(await banner.getAttribute("data-collapsed"), "true");
+      // With nothing to list there is nothing to fold: the results are in the summary line.
+      assert.equal(await banner.getByRole("button", { name: "Details", exact: true }).count(), 0);
       assert.equal(await banner.getByText("Pass", { exact: true }).count(), 3);
     },
     thread,
