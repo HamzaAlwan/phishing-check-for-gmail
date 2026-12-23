@@ -73,5 +73,5 @@ export const NEW_SENDER_LINK: LinkStory = {
   host: 'fernlow.example',
   text: 'View document',
   reason:
-    'This is the first message from fernlow.example, and this link asks you to sign in, pay or download something at fernlow.example.',
+    'This is the first message from fernlow.example, and this link asks you to sign in, pay or open something at fernlow.example.',
 }

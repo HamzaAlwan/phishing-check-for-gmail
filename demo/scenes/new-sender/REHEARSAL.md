@@ -10,7 +10,7 @@ Input (`demo/shared/new-sender-story.ts`): sender `Tess Varga <tess@fernlow.exam
 |---|---|
 | `analyzeMessage(snapshot, { firstContact: true })` | `Safe`, 0, one 0-point first-contact note, `unvouched { sender: "fernlow.example", reason: "action" }` |
 | `presentResult` with one flagged link | `Can’t vouch for this sender`, `First message from fernlow.example, with a link that asks you to sign in or open something.`, `1 link asks before opening`, no score |
-| `linkWarning` | `new-sender`, `This is the first message from fernlow.example, and this link asks you to sign in, pay or download something at fernlow.example.` |
+| `linkWarning` | `new-sender`, `This is the first message from fernlow.example, and this link asks you to sign in, pay or open something at fernlow.example.` |
 | the built extension | `Headers retrieved`, `Authentication passed, but that alone does not make an email safe.`, details closed; tip `Goes to fernlow.example`; dialog with Cancel focused |
 
 ## Beats
