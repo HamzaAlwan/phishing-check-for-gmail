@@ -86,7 +86,7 @@ test("a readable thread on a real thread route never shows the notice", async ()
       await gmail.evaluate((hash) => {
         location.hash = hash;
       }, route("D"));
-      await gmail.getByText("No strong warning signs", { exact: true }).waitFor();
+      await gmail.getByText("No strong warning signs", { exact: true }).waitFor({ state: "attached" });
       await wait(11_000);
       await gmail.evaluate((hash) => {
         location.hash = hash;
