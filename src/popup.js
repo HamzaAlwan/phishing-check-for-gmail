@@ -23,7 +23,7 @@ import { icon, renderAiVerdict } from "./ui/ai-verdict.js";
 import { getProvider } from "./ai/providers.js";
 import { routeFacts } from "./ai/route-copy.js";
 import { AI_HEADERS_PENDING, AI_INTERRUPTED, HEADER_CHECKED, headerPhase } from "./session/check.js";
-import { HEALTH_COPY, copyDiagnostics } from "./ui/health-notice.js";
+import { NOTICE_COPY, copyDiagnostics, openIssue } from "./ui/health-notice.js";
 import { decisionOn, decisionView, emptyDecision, moveTrust, settleNote, settleTrust } from "./session/decision.js";
 import { moveNote } from "./session/note-row.js";
 import { NOTE_MISS, NOTE_UNDO } from "./session/notes.js";
@@ -100,10 +100,11 @@ let decisionOffer = { trustAction: null, trustEntry: "", noteLabel: "" };
 let health = null;
 
 function paintHealth() {
-  const broken = health?.broken === true;
-  node("health").hidden = !broken;
-  node("health-text").textContent = broken ? HEALTH_COPY.text : "";
-  if (!broken) {
+  const copy = NOTICE_COPY[health?.kind];
+  node("health").hidden = !copy;
+  node("health-title").textContent = copy?.title ?? "";
+  node("health-text").textContent = copy?.text ?? "";
+  if (!copy) {
     node("health-status").textContent = "";
     node("health-diagnostics").hidden = true;
   }
@@ -597,6 +598,9 @@ node("undo-note").addEventListener("click", () => {
 node("copy-diagnostics").addEventListener("click", () => {
   if (health?.diagnostics)
     copyDiagnostics(health.diagnostics, { status: node("health-status"), output: node("health-diagnostics") });
+});
+node("report-issue").addEventListener("click", () => {
+  if (health?.diagnostics) openIssue(window, health);
 });
 node("copy-summary").addEventListener("click", () => {
   const message = selectedMessage();

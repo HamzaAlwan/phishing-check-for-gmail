@@ -183,28 +183,28 @@
     cloudModelNote: "This model runs on ollama.com, so the email leaves this computer."
   };
   var OWN_SERVER_WAY = { [TRANSPORTS.https]: "over https", [TRANSPORTS.plainHttp]: "over plain http" };
-  function hostOf(address) {
+  function hostOf(address2) {
     try {
-      return new URL(address).host;
+      return new URL(address2).host;
     } catch {
       return "";
     }
   }
-  function addressRouteWording({ provider, model, address, transport }, isInGmail) {
+  function addressRouteWording({ provider, model, address: address2, transport }, isInGmail) {
     if (provider === LOCAL_ROUTE) {
-      return isInGmail ? `An app on this computer (${model})` : `An app on this computer at ${address} (${model})`;
+      return isInGmail ? `An app on this computer (${model})` : `An app on this computer at ${address2} (${model})`;
     }
-    const host = isInGmail ? "" : hostOf(address);
+    const host = isInGmail ? "" : hostOf(address2);
     if (transport === TRANSPORTS.thisComputer) {
       return host ? `Your own server on this computer at ${host} (${model})` : `Your own server on this computer (${model})`;
     }
     const way = OWN_SERVER_WAY[transport] ?? OWN_SERVER_WAY[TRANSPORTS.https];
     return host ? `Your own server at ${host} (${model}), ${way}` : `Your own server (${model}), ${way}`;
   }
-  function addressPrivacy({ provider, address, transport }, isInGmail) {
+  function addressPrivacy({ provider, address: address2, transport }, isInGmail) {
     if (provider === LOCAL_ROUTE || transport === TRANSPORTS.thisComputer) return ROUTE_COPY.localPrivacy;
     if (transport === TRANSPORTS.plainHttp) return ROUTE_COPY.plainHttpWarning;
-    const host = isInGmail ? "" : hostOf(address);
+    const host = isInGmail ? "" : hostOf(address2);
     return host ? ROUTE_COPY.httpsPrivacy(host) : "";
   }
   function routeFacts(input, { isInGmail }) {
@@ -1630,9 +1630,9 @@
       const from = element(document2, "p", { className: "gpc-from" });
       from.append(element(document2, "span", { text: "From " }));
       if (view.sender.name) from.append(element(document2, "span", { text: view.sender.name + " " }));
-      const address = element(document2, "span", { className: "gpc-address", text: view.sender.address });
-      address.setAttribute("translate", "no");
-      from.append(address);
+      const address2 = element(document2, "span", { className: "gpc-address", text: view.sender.address });
+      address2.setAttribute("translate", "no");
+      from.append(address2);
       extra.append(from);
     }
     const pointsText = (points) => `${points > 0 ? "+" : ""}${points}`;
@@ -2123,6 +2123,22 @@
     return HEADER_PHASES.has(kind) ? kind : "idle";
   }
 
+  // src/ui/issue-report.js
+  var NEW_ISSUE = "https://github.com/HamzaAlwan/phishing-check-for-gmail/issues/new";
+  var MAX_ISSUE_URL = 8e3;
+  var TITLES = {
+    unreadable: "Gmail’s page can’t be read",
+    headers: "Automatic header checks keep failing in Gmail"
+  };
+  var QUESTION = "What did you see, and since when? Please add no email content: this issue is public.\n\n\n";
+  var address = (kind, details) => NEW_ISSUE + "?" + new URLSearchParams({ title: TITLES[kind] ?? TITLES.unreadable, body: QUESTION + details });
+  function issueUrl({ kind, diagnostics }) {
+    const compact = JSON.stringify(JSON.parse(diagnostics));
+    const full = address(kind, "Diagnostics:\n\n```json\n" + compact + "\n```\n");
+    if (full.length <= MAX_ISSUE_URL) return full;
+    return address(kind, "Diagnostics: choose Copy diagnostics in the notice and paste them here.\n");
+  }
+
   // src/ui/health-notice.js
   var HEALTH_COPY = {
     title: "Checks are not running",
@@ -2130,6 +2146,19 @@
     copied: "Copied. It lists page element counts and the extension version, with no message content.",
     shown: "The diagnostics are shown below. Select them to copy."
   };
+  var HEADERS_COPY = {
+    title: "Sender authentication can’t be checked",
+    text: "Gmail gave no readable headers in the last 3 conversations, so a forged sender address can go unnoticed. The other checks still run."
+  };
+  var RELOAD_COPY = {
+    title: "Reload this tab",
+    text: "Phishing Check was updated, so this tab is running the old copy. Reload to keep header checks and AI review working.",
+    button: "Reload tab"
+  };
+  var NOTICE_COPY = { unreadable: HEALTH_COPY, headers: HEADERS_COPY, reload: RELOAD_COPY };
+  function openIssue(view, { kind, diagnostics }) {
+    view.open(issueUrl({ kind, diagnostics }), "_blank", "noopener,noreferrer");
+  }
   function copyDiagnostics(text, { status, output, current = () => true }) {
     output.textContent = text;
     output.hidden = false;
@@ -2606,10 +2635,11 @@
   var decisionOffer = { trustAction: null, trustEntry: "", noteLabel: "" };
   var health = null;
   function paintHealth() {
-    const broken = health?.broken === true;
-    node("health").hidden = !broken;
-    node("health-text").textContent = broken ? HEALTH_COPY.text : "";
-    if (!broken) {
+    const copy = NOTICE_COPY[health?.kind];
+    node("health").hidden = !copy;
+    node("health-title").textContent = copy?.title ?? "";
+    node("health-text").textContent = copy?.text ?? "";
+    if (!copy) {
       node("health-status").textContent = "";
       node("health-diagnostics").hidden = true;
     }
@@ -3047,6 +3077,9 @@
   node("copy-diagnostics").addEventListener("click", () => {
     if (health?.diagnostics)
       copyDiagnostics(health.diagnostics, { status: node("health-status"), output: node("health-diagnostics") });
+  });
+  node("report-issue").addEventListener("click", () => {
+    if (health?.diagnostics) openIssue(window, health);
   });
   node("copy-summary").addEventListener("click", () => {
     const message = selectedMessage();

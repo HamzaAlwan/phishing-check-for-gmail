@@ -62,11 +62,13 @@ import { linkWarning } from "./detection/click-risk.js";
 import { createLinkGuard } from "./ui/link-guard.js";
 import {
   createHealth,
+  dismissHeaderNotice,
   forgetChecks,
   isThreadView,
   noticeKind,
   observeHealth,
   recordCheckOutcome,
+  recordHeaderCheck,
 } from "./session/health.js";
 import { extensionContext } from "./session/extension-context.js";
 import { gmailDiagnostics } from "./providers/gmail-diagnostics.js";
@@ -159,12 +161,27 @@ let healthTimer;
 const diagnosticsText = () =>
   gmailDiagnostics(document, {
     version: extensionContext.call((api) => api.runtime.getManifest().version, ""),
+    chrome: /Chrome\/(\d+)/u.exec(navigator.userAgent)?.[1],
     threadView: isThreadView(location.hash),
     unreadableThreads: health.failures.length,
+    headerChecks: { failed: health.headerFailures?.length ?? 0, last: health.lastHeaderFailure },
     failedChecks: health.failedChecks,
     failedChecksSinceLoad: health.failedChecksSinceLoad,
   });
-const healthNotice = createHealthNotice(document, { diagnostics: diagnosticsText, own: (node) => owned.add(node) });
+const healthNotice = createHealthNotice(document, {
+  diagnostics: diagnosticsText,
+  dismiss: () => {
+    health = dismissHeaderNotice(health);
+    paintHealthNotice();
+  },
+  own: (node) => owned.add(node),
+});
+// `route` is the conversation the header check was started in.
+function noteHeaderCheck(route, outcome) {
+  const wasBroken = health.headersBroken;
+  health = recordHeaderCheck(health, { route, outcome });
+  if (wasBroken !== health.headersBroken) paintHealthNotice();
+}
 function checkHealth(messages) {
   const observed = observeHealth(health, {
     now: Date.now(),
@@ -250,7 +267,13 @@ async function refreshAiAvailability() {
 function resultView() {
   return {
     latest,
-    ...(health.broken && { health: { broken: true, diagnostics: diagnosticsText() } }),
+    ...((health.broken || health.headersBroken) && {
+      health: {
+        broken: health.broken,
+        kind: health.broken ? "unreadable" : "headers",
+        diagnostics: diagnosticsText(),
+      },
+    }),
     mode: settings.mode,
     sensitivity: settings.sensitivity,
     messages: activeStates.map((state) => {
@@ -710,6 +733,7 @@ async function checkHeaders(state, automatic = false) {
     return;
   }
   const id = crypto.randomUUID();
+  const route = location.hash;
   const controller = new AbortController();
   // Sets the request and the loading status together.
   if (!commit(state, { type: "header-begin", id, automatic })) return;
@@ -742,6 +766,7 @@ async function checkHeaders(state, automatic = false) {
       return;
     }
     if (original.status !== "loaded") {
+      noteHeaderCheck(route, original.status);
       fail(original.status);
       return;
     }
@@ -750,9 +775,11 @@ async function checkHeaders(state, automatic = false) {
       result.status === "rejected" ||
       JSON.stringify(identity) !== JSON.stringify(readHeaderIdentity(state.message, state.snapshot.sender?.address))
     ) {
+      noteHeaderCheck(route, "unverified");
       fail("unverified");
       return;
     }
+    noteHeaderCheck(route, "loaded");
     commit(state, {
       type: "header-result",
       id,

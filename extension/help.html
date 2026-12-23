@@ -60,7 +60,9 @@
           <dt>Unable to check</dt>
           <dd>The extension could read neither the sender’s domain nor any link, so there was nothing to score. In the thread summary, a message that was not fully checked is also counted here.</dd>
           <dt>Checks are not running</dt>
-          <dd>Gmail’s page has changed in a way this version can’t read, so opened messages are not being checked. No warning does not mean a message is safe. <strong>Copy diagnostics</strong> copies page element counts and the extension version, with no message content, to include in a report. The notice clears as soon as a conversation can be read again.</dd>
+          <dd>Gmail’s page has changed in a way this version can’t read, so opened messages are not being checked. No warning does not mean a message is safe. <strong>Copy diagnostics</strong> copies page element counts and the extension version, with no message content, to include in a report. <strong>Report on GitHub</strong> opens a new public issue with the same text filled in; it is posted only when you submit it. The notice clears as soon as a conversation can be read again.</dd>
+          <dt>Sender authentication can’t be checked</dt>
+          <dd>Gmail gave no readable headers in the last three conversations you opened, so SPF, DKIM and DMARC were not checked and a forged sender address can go unnoticed. The other checks still run. The notice clears when a header check works again, or when you choose <strong>Dismiss</strong>.</dd>
         </dl>
       </section>
 

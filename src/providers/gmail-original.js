@@ -168,6 +168,7 @@ async function readOriginal(url, signal) {
   });
   if (response.redirected && !sameOriginal(url, response.url)) return { status: "unreadable" };
   if (response.status === 401 || response.status === 403) return { status: "refused" };
+  if (response.status === 429 || response.status >= 500) return { status: "unreachable" };
   if (!response.ok || !response.body) return { status: "unreadable" };
   const type = response.headers.get("content-type") ?? "";
   const html = /^text\/html(?:;|$)/iu.test(type);
@@ -196,13 +197,17 @@ async function readOriginal(url, signal) {
   }
 }
 
+// How much a failed request says, the most telling first: Gmail refused, Gmail answered without headers, no answer.
+const TELLING = ["refused", "unreadable", "unreachable", "missing-message"];
+const moreTelling = (first, second) => (TELLING.indexOf(second) < TELLING.indexOf(first) ? second : first);
+
 export async function loadGmailHeaders(message, location, signal) {
-  let outcome = { status: "missing-message" };
+  let status = "missing-message";
   for (const url of originalUrls(message, location)) {
-    const result = await readOriginal(url, signal).catch(() => ({ status: "unreadable" }));
+    const result = await readOriginal(url, signal).catch(() => ({ status: "unreachable" }));
     signal.throwIfAborted();
     if (result.status === "loaded") return result;
-    if (outcome.status !== "refused") outcome = result;
+    status = moreTelling(status, result.status);
   }
-  return outcome;
+  return { status };
 }

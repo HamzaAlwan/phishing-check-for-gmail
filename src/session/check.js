@@ -8,7 +8,8 @@ export const AI_INTERRUPTED =
   "The message details changed after the review started. Check the updated data and your provider’s usage before sending again.";
 
 // The header fetch's error kinds. loadGmailHeaders (src/providers/gmail-original.js) returns the status "loaded",
-// "refused", "unreadable" or "missing-message"; "unreadable" has no entry here and is shown as `unread`, the default.
+// "refused", "unreadable", "unreachable" (no usable answer from Gmail) or "missing-message"; "unreadable" and
+// "unreachable" have no entry here and are shown as `unread`, the default.
 const HEADER_ERRORS = {
   "missing-message": "This Gmail view didn’t expose a message ID. Reopen the message or choose Import Gmail headers.",
   refused: "Gmail denied access to the original. Use More → Show original in Gmail, then choose Import Gmail headers.",

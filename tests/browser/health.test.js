@@ -98,3 +98,76 @@ test("a readable thread on a real thread route never shows the notice", async ()
     { mode: "automatic" },
   );
 });
+
+// Gmail answers the request for a message's original with a page that holds no headers.
+const answersWithoutHeaders = (context) =>
+  context.route(
+    (url) => url.searchParams.get("view") === "om",
+    (request) => request.fulfill({ contentType: "text/html; charset=utf-8", body: "<p>Nothing to see</p>" }),
+  );
+
+// Opens a conversation with a message of its own, as Gmail does.
+const openConversation = (gmail, letter, index) =>
+  gmail.evaluate(
+    ([hash, id]) => {
+      const article = document.querySelector("article");
+      const next = article.cloneNode(true);
+      next.querySelectorAll(".gpc-banner").forEach((node) => node.remove());
+      next.querySelector("[data-message-id]").setAttribute("data-message-id", id);
+      article.replaceWith(next);
+      location.hash = hash;
+    },
+    [route(letter), "#msg-f:900" + index],
+  );
+
+test("header checks that keep failing show one notice, with a report that holds no message content", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await answersWithoutHeaders(context);
+      const notice = gmail.locator(".gpc-health");
+      for (const [index, letter] of [..."ABC"].entries()) {
+        assert.equal(await notice.count(), 0, `before conversation ${letter}`);
+        const answered = gmail.waitForResponse((response) => response.url().includes("view=om"));
+        await openConversation(gmail, letter, index);
+        await answered;
+        await wait(400);
+      }
+      await notice.getByText("Sender authentication can’t be checked", { exact: true }).waitFor();
+      // The other checks go on: the message keeps its own result.
+      assert.equal(await gmail.locator(".gpc-label").textContent(), "No strong warning signs");
+      if (process.env.HEALTH_SCREENSHOTS)
+        await gmail.screenshot({ path: process.env.HEALTH_SCREENSHOTS + "/headers-notice.png" });
+
+      const popup = await openExtensionPage(context, gmail, "popup.html");
+      await gmail.bringToFront();
+      await popup.evaluate(() => chrome.action.openPopup());
+      await popup.waitForFunction(() => {
+        const doc = chrome.extension.getViews({ type: "popup" })[0]?.document;
+        return doc?.querySelector("#health-title").textContent === "Sender authentication can’t be checked";
+      });
+      await popup.close();
+
+      let opened;
+      await context.route("https://github.com/**", (request) => {
+        opened = request.request().url();
+        return request.fulfill({ contentType: "text/html", body: "<p>GitHub</p>" });
+      });
+      const page = context.waitForEvent("page");
+      await notice.getByRole("button", { name: "Report on GitHub" }).click();
+      await (await page).waitForLoadState();
+      const body = new URL(opened).searchParams.get("body");
+      assert.match(body, /"failed":3/u);
+      for (const secret of ["help@shop.example", "Example Support", "Fixture conversation", "Read the guide", "FMfcgz"])
+        assert.equal(decodeURIComponent(opened).includes(secret), false, secret);
+
+      await gmail.bringToFront();
+      await notice.getByRole("button", { name: "Dismiss" }).click();
+      await notice.waitFor({ state: "detached" });
+      await openConversation(gmail, "D", 9);
+      await wait(800);
+      assert.equal(await notice.count(), 0, "dismissed");
+    },
+    thread,
+    { mode: "automatic" },
+  );
+});

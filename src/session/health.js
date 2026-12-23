@@ -6,6 +6,14 @@ export const LOAD_GRACE_MS = 10_000;
 export const SETTLE_MS = 5_000;
 export const FAILED_THREADS = 2;
 
+// Header checks can break on their own, while the page can still be read: Gmail's original of a message is a page of
+// its own. A failed automatic check only leaves "Authentication was not checked." in the banner, so the notice speaks
+// up once the last FAILED_HEADER_THREADS conversations all failed, with no header check that worked between them.
+export const FAILED_HEADER_THREADS = 3;
+// The outcomes that mean Gmail answered with something the extension can't use. A lost connection, a slow answer and a
+// refusal say nothing about Gmail's page, so they neither count nor clear the count.
+const HEADER_BREAKS = new Set(["unreadable", "missing-message", "unverified"]);
+
 const NOT_THREADS = new Set(["drafts", "chat", "rooms", "spaces", "settings"]);
 
 export function isThreadView(hash) {
@@ -25,11 +33,38 @@ export function isThreadView(hash) {
 // | reload     | Reload this tab        | the extension context is lost (extension-context.js),  | the tab is reloaded   |
 // |            |                        | on any view; wins over `unreadable`; no diagnostics     |                       |
 //
+// | headers    | Sender authentication  | `headersBroken` (see FAILED_HEADER_THREADS), on a       | a header check works, |
+// |            | can’t be checked       | thread view, unless dismissed; offers a report          | or it is dismissed    |
+//
 // While `reload` shows, the checks that need no extension call go on with the last settings; the controls that need
 // the extension (Check headers, Import Gmail headers, Review with AI, the note row) are aria-disabled and point at it.
 export function noticeKind(health, { threadView, contextLost }) {
   if (contextLost) return "reload";
-  return health.broken && threadView ? "unreadable" : null;
+  if (!threadView) return null;
+  if (health.broken) return "unreadable";
+  return health.headersBroken && !health.headersDismissed ? "headers" : null;
+}
+
+// One header check that reached its end: `outcome` is "loaded" or an error kind of src/session/check.js.
+export function recordHeaderCheck(health, { route, outcome }) {
+  if (outcome === "loaded") {
+    if (!health.headerFailures?.length) return health;
+    return { ...health, headerFailures: [], headersBroken: false, headersDismissed: false };
+  }
+  const failures = health.headerFailures ?? [];
+  if (!HEADER_BREAKS.has(outcome) || !isThreadView(route) || failures.includes(route)) return health;
+  const headerFailures = [...failures, route].slice(-FAILED_HEADER_THREADS);
+  return {
+    ...health,
+    headerFailures,
+    lastHeaderFailure: outcome,
+    headersBroken: headerFailures.length >= FAILED_HEADER_THREADS,
+  };
+}
+
+// Until the tab is reloaded or a header check works again.
+export function dismissHeaderNotice(health) {
+  return { ...health, headersDismissed: true };
 }
 
 export function createHealth(startedAt) {

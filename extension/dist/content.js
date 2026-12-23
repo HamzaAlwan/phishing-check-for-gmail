@@ -193,28 +193,28 @@
     cloudModelNote: "This model runs on ollama.com, so the email leaves this computer."
   };
   var OWN_SERVER_WAY = { [TRANSPORTS.https]: "over https", [TRANSPORTS.plainHttp]: "over plain http" };
-  function hostOf(address) {
+  function hostOf(address2) {
     try {
-      return new URL(address).host;
+      return new URL(address2).host;
     } catch {
       return "";
     }
   }
-  function addressRouteWording({ provider, model, address, transport }, isInGmail) {
+  function addressRouteWording({ provider, model, address: address2, transport }, isInGmail) {
     if (provider === LOCAL_ROUTE) {
-      return isInGmail ? `An app on this computer (${model})` : `An app on this computer at ${address} (${model})`;
+      return isInGmail ? `An app on this computer (${model})` : `An app on this computer at ${address2} (${model})`;
     }
-    const host = isInGmail ? "" : hostOf(address);
+    const host = isInGmail ? "" : hostOf(address2);
     if (transport === TRANSPORTS.thisComputer) {
       return host ? `Your own server on this computer at ${host} (${model})` : `Your own server on this computer (${model})`;
     }
     const way = OWN_SERVER_WAY[transport] ?? OWN_SERVER_WAY[TRANSPORTS.https];
     return host ? `Your own server at ${host} (${model}), ${way}` : `Your own server (${model}), ${way}`;
   }
-  function addressPrivacy({ provider, address, transport }, isInGmail) {
+  function addressPrivacy({ provider, address: address2, transport }, isInGmail) {
     if (provider === LOCAL_ROUTE || transport === TRANSPORTS.thisComputer) return ROUTE_COPY.localPrivacy;
     if (transport === TRANSPORTS.plainHttp) return ROUTE_COPY.plainHttpWarning;
-    const host = isInGmail ? "" : hostOf(address);
+    const host = isInGmail ? "" : hostOf(address2);
     return host ? ROUTE_COPY.httpsPrivacy(host) : "";
   }
   function routeFacts(input, { isInGmail }) {
@@ -1758,8 +1758,8 @@
     const parsed = parse(host, { allowPrivateDomains: true });
     return { ...parsed, host, organization: parsed.domain ?? host };
   }
-  function senderDomain(address) {
-    const match = /^[^@\s<>]+@([^@\s<>/:?#\\%]+)$/u.exec(address?.trim() ?? "");
+  function senderDomain(address2) {
+    const match = /^[^@\s<>]+@([^@\s<>/:?#\\%]+)$/u.exec(address2?.trim() ?? "");
     if (!match) return null;
     if (/^\[(?:\d{1,3}\.){3}\d{1,3}\]$/u.test(match[1])) {
       const domain = describeHostname(match[1].slice(1, -1));
@@ -2150,8 +2150,8 @@
     { name: "Square", addresses: ["invoicing@messaging.squareup.com"] },
     { name: "SharePoint", addresses: ["no-reply@sharepointonline.com"] }
   ];
-  function relayPlatform(address) {
-    const value = String(address ?? "").trim().toLowerCase();
+  function relayPlatform(address2) {
+    const value = String(address2 ?? "").trim().toLowerCase();
     const at = value.lastIndexOf("@");
     if (at < 1) return null;
     const host = value.slice(at + 1);
@@ -4156,8 +4156,8 @@
   function mailbox(value) {
     const [text] = headerParts(String(value ?? "").slice(0, 998));
     if (!text) return null;
-    const address = normalizeTrustedEntry(angleAddress(text) ?? text);
-    return address?.includes("@") ? address : null;
+    const address2 = normalizeTrustedEntry(angleAddress(text) ?? text);
+    return address2?.includes("@") ? address2 : null;
   }
   function rfcMessageId(value) {
     const [text] = headerParts(value ?? "");
@@ -4353,8 +4353,8 @@
   function checkThreadLookalike(domain, catalog, earlierAddresses = []) {
     if (!domain || domain.isIp) return [];
     const organizations = /* @__PURE__ */ new Set();
-    for (const address of earlierAddresses) {
-      const earlier = senderDomain(address);
+    for (const address2 of earlierAddresses) {
+      const earlier = senderDomain(address2);
       if (earlier && !earlier.isIp) organizations.add(earlier.organization);
     }
     if (organizations.has(domain.organization)) return [];
@@ -4429,9 +4429,9 @@
   function isFreeMail(domain, catalog) {
     return catalog.freeMail?.has(domain?.organization) === true;
   }
-  function isOwnSender({ address, domain, ownAddress, catalog }) {
+  function isOwnSender({ address: address2, domain, ownAddress, catalog }) {
     if (!ownAddress) return false;
-    if (address === ownAddress.trim().toLowerCase()) return true;
+    if (address2 === ownAddress.trim().toLowerCase()) return true;
     return !isFreeMail(domain, catalog) && senderDomain(ownAddress)?.organization === domain.organization;
   }
   function sitesElsewhere({ links, domain, catalog }) {
@@ -4447,13 +4447,13 @@
   }
   function unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) {
     if (!domain) return null;
-    const address = snapshot.sender.address.trim().toLowerCase();
+    const address2 = snapshot.sender.address.trim().toLowerCase();
     const isFree = isFreeMail(domain, catalog);
     const isNew = isFree ? firstAddress : firstContact;
-    if (!isNew || isOwnSender({ address, domain, ownAddress, catalog })) return null;
+    if (!isNew || isOwnSender({ address: address2, domain, ownAddress, catalog })) return null;
     const { links, attachments } = snapshot;
     const reason = reasonToAct({ links, attachments, score, domain, catalog });
-    return reason && { sender: isFree ? address : domain.organization, ...reason };
+    return reason && { sender: isFree ? address2 : domain.organization, ...reason };
   }
 
   // src/detection/analyze.js
@@ -4979,7 +4979,7 @@
     const matches = String(title ?? "").match(/[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+/gu);
     return matches ? matches.at(-1).toLowerCase() : null;
   }
-  function readHeaderIdentity({ root }, address) {
+  function readHeaderIdentity({ root }, address2) {
     const idNode = root.matches("[data-rfc-message-id]") ? root : root.querySelector("[data-rfc-message-id]");
     const rawId = idNode && !idNode.closest(BODY) ? idNode.getAttribute("data-rfc-message-id").trim() : "";
     const messageId = rawId && !rawId.startsWith("<") ? "<" + rawId + ">" : rawId;
@@ -4995,7 +4995,7 @@
     )) {
       date = Date.parse(title);
     }
-    return { address, messageId, date };
+    return { address: address2, messageId, date };
   }
   var SELECTORS = {
     MAIN,
@@ -5203,6 +5203,7 @@
     });
     if (response.redirected && !sameOriginal(url, response.url)) return { status: "unreadable" };
     if (response.status === 401 || response.status === 403) return { status: "refused" };
+    if (response.status === 429 || response.status >= 500) return { status: "unreachable" };
     if (!response.ok || !response.body) return { status: "unreadable" };
     const type = response.headers.get("content-type") ?? "";
     const html = /^text\/html(?:;|$)/iu.test(type);
@@ -5231,15 +5232,17 @@
       });
     }
   }
+  var TELLING = ["refused", "unreadable", "unreachable", "missing-message"];
+  var moreTelling = (first, second) => TELLING.indexOf(second) < TELLING.indexOf(first) ? second : first;
   async function loadGmailHeaders(message, location2, signal) {
-    let outcome = { status: "missing-message" };
+    let status = "missing-message";
     for (const url of originalUrls(message, location2)) {
-      const result = await readOriginal(url, signal).catch(() => ({ status: "unreadable" }));
+      const result = await readOriginal(url, signal).catch(() => ({ status: "unreachable" }));
       signal.throwIfAborted();
       if (result.status === "loaded") return result;
-      if (outcome.status !== "refused") outcome = result;
+      status = moreTelling(status, result.status);
     }
-    return outcome;
+    return { status };
   }
 
   // src/ui/guidance.js
@@ -5730,9 +5733,9 @@
       const from = element(document2, "p", { className: "gpc-from" });
       from.append(element(document2, "span", { text: "From " }));
       if (view.sender.name) from.append(element(document2, "span", { text: view.sender.name + " " }));
-      const address = element(document2, "span", { className: "gpc-address", text: view.sender.address });
-      address.setAttribute("translate", "no");
-      from.append(address);
+      const address2 = element(document2, "span", { className: "gpc-address", text: view.sender.address });
+      address2.setAttribute("translate", "no");
+      from.append(address2);
       extra.append(from);
     }
     const pointsText = (points) => `${points > 0 ? "+" : ""}${points}`;
@@ -6262,12 +6265,12 @@
   function buildEmailContext(snapshot, subject) {
     const body = redactSecrets(snapshot?.text ?? "");
     const cleanSubject = redactSecrets(subject);
-    const { name = "", address = "" } = snapshot?.sender ?? {};
+    const { name = "", address: address2 = "" } = snapshot?.sender ?? {};
     return {
       subject: cleanSubject.slice(0, SUBJECT_LIMIT),
-      sender: { name: name.slice(0, NAME_LIMIT), address: address.slice(0, ADDRESS_LIMIT) },
+      sender: { name: name.slice(0, NAME_LIMIT), address: address2.slice(0, ADDRESS_LIMIT) },
       body: headAndTail(body),
-      truncated: cleanSubject.length > SUBJECT_LIMIT || body.length > EMAIL_BODY_LIMIT || name.length > NAME_LIMIT || address.length > ADDRESS_LIMIT
+      truncated: cleanSubject.length > SUBJECT_LIMIT || body.length > EMAIL_BODY_LIMIT || name.length > NAME_LIMIT || address2.length > ADDRESS_LIMIT
     };
   }
 
@@ -6953,8 +6956,8 @@
     if (score) return "score";
     return "keep";
   }
-  function shouldLatchAutoHeader(check, { enabled, address, messageId }) {
-    return enabled && Boolean(address) && Boolean(messageId) && check.autoHeaderSender !== address && !check.headers && !check.headerRequest;
+  function shouldLatchAutoHeader(check, { enabled, address: address2, messageId }) {
+    return enabled && Boolean(address2) && Boolean(messageId) && check.autoHeaderSender !== address2 && !check.headers && !check.headerRequest;
   }
   function stageImport(proposal) {
     return {
@@ -7489,6 +7492,8 @@
   var LOAD_GRACE_MS = 1e4;
   var SETTLE_MS = 5e3;
   var FAILED_THREADS = 2;
+  var FAILED_HEADER_THREADS = 3;
+  var HEADER_BREAKS = /* @__PURE__ */ new Set(["unreadable", "missing-message", "unverified"]);
   var NOT_THREADS = /* @__PURE__ */ new Set(["drafts", "chat", "rooms", "spaces", "settings"]);
   function isThreadView(hash) {
     const value = String(hash ?? "");
@@ -7498,7 +7503,27 @@
   }
   function noticeKind(health2, { threadView, contextLost }) {
     if (contextLost) return "reload";
-    return health2.broken && threadView ? "unreadable" : null;
+    if (!threadView) return null;
+    if (health2.broken) return "unreadable";
+    return health2.headersBroken && !health2.headersDismissed ? "headers" : null;
+  }
+  function recordHeaderCheck(health2, { route: route2, outcome }) {
+    if (outcome === "loaded") {
+      if (!health2.headerFailures?.length) return health2;
+      return { ...health2, headerFailures: [], headersBroken: false, headersDismissed: false };
+    }
+    const failures = health2.headerFailures ?? [];
+    if (!HEADER_BREAKS.has(outcome) || !isThreadView(route2) || failures.includes(route2)) return health2;
+    const headerFailures = [...failures, route2].slice(-FAILED_HEADER_THREADS);
+    return {
+      ...health2,
+      headerFailures,
+      lastHeaderFailure: outcome,
+      headersBroken: headerFailures.length >= FAILED_HEADER_THREADS
+    };
+  }
+  function dismissHeaderNotice(health2) {
+    return { ...health2, headersDismissed: true };
   }
   function createHealth(startedAt) {
     return { startedAt, failures: [], pending: null, broken: false };
@@ -7551,17 +7576,17 @@
     const seen = /* @__PURE__ */ new Set();
     for (const node of row.querySelectorAll(SENDER2)) {
       if (node.closest(OWN)) continue;
-      const address = (node.getAttribute("email") ?? "").trim().slice(0, 320);
-      const key = address.toLowerCase();
-      if (!address || seen.has(key)) continue;
+      const address2 = (node.getAttribute("email") ?? "").trim().slice(0, 320);
+      const key = address2.toLowerCase();
+      if (!address2 || seen.has(key)) continue;
       seen.add(key);
-      senders.push({ name: (node.getAttribute("name") || node.textContent || "").trim().slice(0, 200), address });
+      senders.push({ name: (node.getAttribute("name") || node.textContent || "").trim().slice(0, 200), address: address2 });
       if (senders.length >= MAX_SENDERS) break;
     }
     return senders;
   }
   function sendersKey(senders) {
-    return senders.map(({ name, address }) => name + "\0" + address).join("");
+    return senders.map(({ name, address: address2 }) => name + "\0" + address2).join("");
   }
   function senderCell(row) {
     for (const node of row.querySelectorAll(SENDER2)) {
@@ -7582,7 +7607,7 @@
   }
 
   // src/providers/gmail-diagnostics.js
-  function gmailDiagnostics(document2, { version, threadView, unreadableThreads, failedChecks = 0, failedChecksSinceLoad = 0 }) {
+  function gmailDiagnostics(document2, { version, chrome: chrome2, threadView, unreadableThreads, headerChecks, failedChecks = 0, failedChecksSinceLoad = 0 }) {
     const selectors = {};
     for (const [name, list] of Object.entries({ ...SELECTORS, ...LIST_SELECTORS })) {
       for (const selector of list.split(",").map((part) => part.trim())) {
@@ -7593,8 +7618,10 @@
       {
         extension: "Phishing Check for Gmail",
         version,
+        ...chrome2 && { chrome: chrome2 },
         threadView,
         unreadableThreads,
+        ...headerChecks?.failed > 0 && { headerChecks },
         ...failedChecks > 0 && { failedChecks },
         ...failedChecksSinceLoad > 0 && { failedChecksSinceLoad },
         selectors
@@ -7604,6 +7631,22 @@
     );
   }
 
+  // src/ui/issue-report.js
+  var NEW_ISSUE = "https://github.com/HamzaAlwan/phishing-check-for-gmail/issues/new";
+  var MAX_ISSUE_URL = 8e3;
+  var TITLES = {
+    unreadable: "Gmail’s page can’t be read",
+    headers: "Automatic header checks keep failing in Gmail"
+  };
+  var QUESTION = "What did you see, and since when? Please add no email content: this issue is public.\n\n\n";
+  var address = (kind, details) => NEW_ISSUE + "?" + new URLSearchParams({ title: TITLES[kind] ?? TITLES.unreadable, body: QUESTION + details });
+  function issueUrl({ kind, diagnostics }) {
+    const compact = JSON.stringify(JSON.parse(diagnostics));
+    const full = address(kind, "Diagnostics:\n\n```json\n" + compact + "\n```\n");
+    if (full.length <= MAX_ISSUE_URL) return full;
+    return address(kind, "Diagnostics: choose Copy diagnostics in the notice and paste them here.\n");
+  }
+
   // src/ui/health-notice.js
   var HEALTH_COPY = {
     title: "Checks are not running",
@@ -7611,12 +7654,20 @@
     copied: "Copied. It lists page element counts and the extension version, with no message content.",
     shown: "The diagnostics are shown below. Select them to copy."
   };
+  var HEADERS_COPY = {
+    title: "Sender authentication can’t be checked",
+    text: "Gmail gave no readable headers in the last 3 conversations, so a forged sender address can go unnoticed. The other checks still run."
+  };
   var RELOAD_COPY = {
     title: "Reload this tab",
     text: "Phishing Check was updated, so this tab is running the old copy. Reload to keep header checks and AI review working.",
     button: "Reload tab"
   };
-  var ICON = { unreadable: "differ", reload: "reload" };
+  var ICON = { unreadable: "differ", headers: "differ", reload: "reload" };
+  var NOTICE_COPY = { unreadable: HEALTH_COPY, headers: HEADERS_COPY, reload: RELOAD_COPY };
+  function openIssue(view, { kind, diagnostics }) {
+    view.open(issueUrl({ kind, diagnostics }), "_blank", "noopener,noreferrer");
+  }
   function copyDiagnostics(text, { status, output, current = () => true }) {
     output.textContent = text;
     output.hidden = false;
@@ -7629,7 +7680,8 @@
       () => done(HEALTH_COPY.shown)
     );
   }
-  function createHealthNotice(document2, { diagnostics, own = () => {
+  function createHealthNotice(document2, { diagnostics, dismiss = () => {
+  }, own = () => {
   } }) {
     const node = element(document2, "section", { className: "gpc-health" });
     node.setAttribute("aria-label", "Phishing check status");
@@ -7640,12 +7692,17 @@
     const text = element(document2, "p", { className: "gpc-health-text", text: HEALTH_COPY.text });
     body.append(title, text);
     const actions = element(document2, "div", { className: "gpc-health-actions" });
+    const report = element(document2, "button", { className: "gpc-button", text: "Report on GitHub" });
+    report.type = "button";
     const button = element(document2, "button", { className: "gpc-button", text: "Copy diagnostics" });
     button.type = "button";
     const reload = element(document2, "button", { className: "gpc-button gpc-health-reload", text: RELOAD_COPY.button });
     reload.type = "button";
     reload.hidden = true;
-    actions.append(button, reload);
+    const dismissal = element(document2, "button", { className: "gpc-button", text: "Dismiss" });
+    dismissal.type = "button";
+    dismissal.hidden = true;
+    actions.append(report, button, dismissal, reload);
     const status = element(document2, "p", { className: "gpc-health-status" });
     status.setAttribute("role", "status");
     const output = element(document2, "pre", { className: "gpc-health-output" });
@@ -7663,6 +7720,16 @@
       event.stopPropagation();
       const started = hidings;
       copyDiagnostics(diagnostics(), { status, output, current: () => hidings === started && node.isConnected });
+    });
+    report.addEventListener("click", (event) => {
+      if (!event.isTrusted) return;
+      event.stopPropagation();
+      openIssue(document2.defaultView, { kind: node.dataset.kind, diagnostics: diagnostics() });
+    });
+    dismissal.addEventListener("click", (event) => {
+      if (!event.isTrusted) return;
+      event.stopPropagation();
+      dismiss();
     });
     reload.addEventListener("click", (event) => {
       if (!event.isTrusted) return;
@@ -7684,17 +7751,18 @@
         if (!reload.hidden) reload.focus({ preventScroll: true });
         else node.focus({ preventScroll: true });
       },
-      // Shows the notice of `kind` ("unreadable" or "reload", see noticeKind in src/session/health.js) after `anchor`
+      // Shows the notice of `kind` ("unreadable", "headers" or "reload", see noticeKind in src/session/health.js) after `anchor`
       // (or first in `container`), or removes it when `kind` is null.
       paint({ kind, container, after, theme }) {
         if (!kind || !container) return hide();
-        const copy = kind === "reload" ? RELOAD_COPY : HEALTH_COPY;
+        const copy = NOTICE_COPY[kind];
         if (node.dataset.kind !== kind) {
           if (node.isConnected) hide();
           node.dataset.kind = kind;
           title.textContent = copy.title;
           text.textContent = copy.text;
-          button.hidden = kind === "reload";
+          report.hidden = button.hidden = kind === "reload";
+          dismissal.hidden = kind !== "headers";
           reload.hidden = kind !== "reload";
           const next = icon(document2, ICON[kind], "gpc-icon gpc-health-icon");
           mark.replaceWith(next);
@@ -7715,9 +7783,9 @@
     if (preferences.mode !== "automatic" || preferences.autoHeaders !== true) return "off";
     return preferences.autoHeadersTargeted === true ? "targeted" : "always";
   }
-  function headerTrigger(result, { address, ownAddress, sensitivity, catalog = defaultCatalog } = {}) {
+  function headerTrigger(result, { address: address2, ownAddress, sensitivity, catalog = defaultCatalog } = {}) {
     if (!isChecked(result)) return null;
-    const domain = senderDomain(address);
+    const domain = senderDomain(address2);
     if (!domain || domain.isIp) return null;
     const organization = domain.organization;
     const freeMail = catalog.freeMail?.has(organization) === true;
@@ -7807,16 +7875,16 @@
     return typeof value === "string" ? value.replace(new RegExp("\\p{Cf}", "gu"), "").trim().slice(0, limit) : "";
   }
   function senderVerdict(sender, { catalog = defaultCatalog, allowlist = [], ownAddress } = {}) {
-    const address = clean(sender?.address, 320);
-    if (!address) return null;
-    if (ownAddress && address.toLowerCase() === String(ownAddress).toLowerCase()) return null;
+    const address2 = clean(sender?.address, 320);
+    if (!address2) return null;
+    if (ownAddress && address2.toLowerCase() === String(ownAddress).toLowerCase()) return null;
     const name = clean(sender?.name, MAX_NAME);
-    const { domain, findings } = checkSender({ name, address }, catalog);
+    const { domain, findings } = checkSender({ name, address: address2 }, catalog);
     if (!domain || findings.reduce((total, { points }) => total + points, 0) < MARK_AT) return null;
     const strongest = findings.filter(({ code }) => MARKING_FINDINGS.has(code)).sort((one, two) => two.points - one.points)[0];
     if (!strongest) return null;
     if (evaluateTrust({
-      sender: { name, address },
+      sender: { name, address: address2 },
       domain,
       allowlist,
       complete: false,
@@ -8436,8 +8504,8 @@
     earlierSenders = /* @__PURE__ */ new Map();
     for (const message of messages) {
       earlierSenders.set(message.root, [...seen]);
-      const address = readSender(message)?.address;
-      if (address) seen.push(address);
+      const address2 = readSender(message)?.address;
+      if (address2) seen.push(address2);
     }
     const key = JSON.stringify(seen);
     const changed = key !== threadKey;
@@ -8451,12 +8519,26 @@
   var healthTimer;
   var diagnosticsText = () => gmailDiagnostics(document, {
     version: extensionContext.call((api) => api.runtime.getManifest().version, ""),
+    chrome: /Chrome\/(\d+)/u.exec(navigator.userAgent)?.[1],
     threadView: isThreadView(location.hash),
     unreadableThreads: health.failures.length,
+    headerChecks: { failed: health.headerFailures?.length ?? 0, last: health.lastHeaderFailure },
     failedChecks: health.failedChecks,
     failedChecksSinceLoad: health.failedChecksSinceLoad
   });
-  var healthNotice = createHealthNotice(document, { diagnostics: diagnosticsText, own: (node) => owned.add(node) });
+  var healthNotice = createHealthNotice(document, {
+    diagnostics: diagnosticsText,
+    dismiss: () => {
+      health = dismissHeaderNotice(health);
+      paintHealthNotice();
+    },
+    own: (node) => owned.add(node)
+  });
+  function noteHeaderCheck(route2, outcome) {
+    const wasBroken = health.headersBroken;
+    health = recordHeaderCheck(health, { route: route2, outcome });
+    if (wasBroken !== health.headersBroken) paintHealthNotice();
+  }
   function checkHealth(messages) {
     const observed = observeHealth(health, {
       now: Date.now(),
@@ -8526,7 +8608,13 @@
   function resultView() {
     return {
       latest,
-      ...health.broken && { health: { broken: true, diagnostics: diagnosticsText() } },
+      ...(health.broken || health.headersBroken) && {
+        health: {
+          broken: health.broken,
+          kind: health.broken ? "unreadable" : "headers",
+          diagnostics: diagnosticsText()
+        }
+      },
       mode: settings.mode,
       sensitivity: settings.sensitivity,
       messages: activeStates.map((state) => {
@@ -8638,15 +8726,15 @@
     const id = state.message?.id;
     if (!domain?.organization || !id) return NOT_FIRST;
     const { organization } = domain;
-    const address = isFreeMail(domain, defaultCatalog) ? snapshot.sender.address.trim().toLowerCase() : null;
-    const cacheKey = (address ?? organization) + "\n" + id;
+    const address2 = isFreeMail(domain, defaultCatalog) ? snapshot.sender.address.trim().toLowerCase() : null;
+    const cacheKey = (address2 ?? organization) + "\n" + id;
     if (!firstContacts.has(cacheKey)) {
       firstContacts.set(cacheKey, NOT_FIRST);
-      historyLookups = historyLookups.then(() => resolveFirstContact({ cacheKey, organization, address, id }));
+      historyLookups = historyLookups.then(() => resolveFirstContact({ cacheKey, organization, address: address2, id }));
     }
     return firstContacts.get(cacheKey);
   }
-  async function resolveFirstContact({ cacheKey, organization, address, id }) {
+  async function resolveFirstContact({ cacheKey, organization, address: address2, id }) {
     try {
       const now = Date.now();
       const stored = (await extensionContext.request((api) => api.storage.local.get(HISTORY_KEY)))[HISTORY_KEY];
@@ -8654,7 +8742,7 @@
       const salt = known?.salt ?? crypto.randomUUID();
       const key = await contactKey(salt, organization);
       const messageKey = await contactKey(salt, "msg:" + id);
-      const addressKey = address ? await contactKey(salt, "addr:" + address) : void 0;
+      const addressKey = address2 ? await contactKey(salt, "addr:" + address2) : void 0;
       const firstContact = isFirstContact(known, key, messageKey, now);
       const firstAddress = Boolean(addressKey) && isFirstAddress(known, addressKey, messageKey, now);
       const entry = { salt, key, messageKey, ...addressKey && { addressKey } };
@@ -8918,6 +9006,7 @@
       return;
     }
     const id = crypto.randomUUID();
+    const route2 = location.hash;
     const controller = new AbortController();
     if (!commit(state, { type: "header-begin", id, automatic })) return;
     fetches.set(id, controller);
@@ -8943,14 +9032,17 @@
         return;
       }
       if (original.status !== "loaded") {
+        noteHeaderCheck(route2, original.status);
         fail(original.status);
         return;
       }
       const result = inspectHeaders(original.source, identity, { fromGmail: true });
       if (result.status === "rejected" || JSON.stringify(identity) !== JSON.stringify(readHeaderIdentity(state.message, state.snapshot.sender?.address))) {
+        noteHeaderCheck(route2, "unverified");
         fail("unverified");
         return;
       }
+      noteHeaderCheck(route2, "loaded");
       commit(state, {
         type: "header-result",
         id,
@@ -9367,10 +9459,10 @@
     if (autoHeadersEnabled(settings) && !extensionContext.lost) {
       const ownAddress = parseOwnAddress(document.title) ?? void 0;
       for (const state of activeStates) {
-        const address = state.snapshot?.sender?.address;
-        const enabled = autoHeaderWanted(settings, state.result, { address, ownAddress });
-        if (!shouldLatchAutoHeader(readCheck(state), { enabled, address, messageId: state.message.id })) continue;
-        commit(state, { type: "latch-auto", address });
+        const address2 = state.snapshot?.sender?.address;
+        const enabled = autoHeaderWanted(settings, state.result, { address: address2, ownAddress });
+        if (!shouldLatchAutoHeader(readCheck(state), { enabled, address: address2, messageId: state.message.id })) continue;
+        commit(state, { type: "latch-auto", address: address2 });
         void checkHeaders(state, true);
       }
     }
