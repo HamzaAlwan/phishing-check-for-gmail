@@ -4,7 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { popupDoc } from "./ai-helpers.js";
-import { conversation, extension, inbox, openExtensionPage, thread, wait, withFixture } from "./harness.js";
+import {
+  assertSilent,
+  conversation,
+  extension,
+  inbox,
+  openExtensionPage,
+  thread,
+  wait,
+  withFixture,
+} from "./harness.js";
 
 test("one open email shows its sender without a picker and gives AI and import visible buttons", async () => {
   await withFixture(async ({ gmail, context }) => {
@@ -992,7 +1001,7 @@ test("Automatic mode checks expanded messages and Manual mode waits after a mess
       const options = await openExtensionPage(context, gmail, "options.html");
       await options.getByRole("radio", { name: "Automatic", exact: true }).check();
       await options.getByText("Settings saved.", { exact: true }).waitFor();
-      await gmail.getByText("No strong warning signs", { exact: true }).waitFor();
+      await assertSilent(gmail.locator(".gpc-banner"));
       await gmail.evaluate(() => {
         document
           .querySelector("main")
@@ -1266,8 +1275,15 @@ test("trusted settings reject invalid entries and preserve visible findings for 
     await trust.fill("SHOP.EXAMPLE\nshop.example");
     await save.click();
     await options.getByText("Settings saved.", { exact: true }).waitFor();
-    await gmail.getByText("0 / 100", { exact: true }).waitFor();
-    assert.equal(await gmail.getByText("Trusted sender match (−3 points).", { exact: true }).count(), 1);
+    await gmail.getByText("Trusted sender match (−3 points).", { exact: true }).waitFor();
+    // The discount takes the score to 0, and a score of 0 is not shown.
+    assert.equal(
+      await gmail
+        .locator(".gpc-banner")
+        .getByText(/\d+ \/ 100/u)
+        .count(),
+      0,
+    );
     assert.equal(await gmail.getByText("The message opens with a generic greeting.", { exact: true }).count(), 1);
     await options.reload();
     await options.waitForFunction(() => !document.querySelector("#preferences").disabled);
@@ -1295,7 +1311,15 @@ test("legacy trusted addresses migrate to encrypted local storage and remain usa
       body.textContent = "Dear customer, here is the digest.";
     });
     await gmail.getByRole("button", { name: "Check this message", exact: true }).click();
-    await gmail.getByText("0 / 100", { exact: true }).waitFor();
+    // The greeting's 3 points are discounted to 0, and a score of 0 is not shown.
+    await gmail.getByText("Trusted sender match (−3 points).", { exact: true }).waitFor();
+    assert.equal(
+      await gmail
+        .locator(".gpc-banner")
+        .getByText(/\d+ \/ 100/u)
+        .count(),
+      0,
+    );
     assert.equal(await gmail.getByText("Trusted sender match: " + address, { exact: false }).count(), 0);
   });
 });

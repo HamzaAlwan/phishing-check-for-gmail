@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openExtensionPage, thread, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, openExtensionPage, thread, withFixture } from "./harness.js";
 import { popupDoc } from "./ai-helpers.js";
 
 const source = [
@@ -17,10 +17,7 @@ test("an opaque tracker shows its coverage warning in the collapsed Gmail banner
   await withFixture(
     async ({ gmail, context, unexpected }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
-      assert.equal(await banner.getAttribute("data-collapsed"), "true");
-      assert.equal(await banner.getByText("Link destination unverified", { exact: true }).isVisible(), true);
-      assert.equal(await banner.getByText(/Amazon SES click tracking/u).isVisible(), false);
+      await assertSilent(banner);
 
       const control = await openExtensionPage(context, gmail, "options.html");
       await gmail.bringToFront();
@@ -34,6 +31,14 @@ test("an opaque tracker shows its coverage warning in the collapsed Gmail banner
         await popupDoc(control, (doc) => doc.querySelector(".gpc-summary").innerText),
         /Link destination unverified/u,
       );
+
+      // Asked for, the banner opens with its details; closed again, the coverage warning stays beside the label.
+      await gmail.bringToFront();
+      await askForCheck(context);
+      await banner.getByRole("button", { name: "Details", exact: true }).click();
+      assert.equal(await banner.getAttribute("data-collapsed"), "true");
+      assert.equal(await banner.getByText("Link destination unverified", { exact: true }).isVisible(), true);
+      await banner.getByText(/Amazon SES click tracking/u).waitFor({ state: "hidden" });
       assert.deepEqual(unexpected, []);
     },
     tracked,
@@ -52,10 +57,11 @@ test("passing authentication and a Reply-To on the sender's own domain show no f
         (url) => url.searchParams.get("view") === "om",
         (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: "<pre>" + source + "</pre>" }),
       );
-      await gmail.locator(".gpc-banner").waitFor({ state: "attached" });
+      const banner = gmail.locator(".gpc-banner");
+      await assertSilent(banner);
+      await askForCheck(context);
       await gmail.getByRole("button", { name: "Check headers", exact: true }).click();
       await gmail.locator(".gpc-auth-source").waitFor({ state: "attached" });
-      const banner = gmail.locator(".gpc-banner");
       assert.equal(await banner.locator(".gpc-label").textContent(), "No strong warning signs");
       assert.equal(await banner.locator(".gpc-finding").count(), 0);
       assert.doesNotMatch(await banner.innerText(), /Reply-To|5 \/ 100/u);
@@ -63,7 +69,8 @@ test("passing authentication and a Reply-To on the sender's own domain show no f
         await banner.getByRole("button", { name: "Headers retrieved", exact: true }).getAttribute("aria-disabled"),
         "true",
       );
-      assert.equal(await banner.getAttribute("data-collapsed"), "true");
+      // With nothing to list there is nothing to fold: the results are in the summary line.
+      assert.equal(await banner.getByRole("button", { name: "Details", exact: true }).count(), 0);
       assert.equal(await banner.getByText("Pass", { exact: true }).count(), 3);
     },
     thread,

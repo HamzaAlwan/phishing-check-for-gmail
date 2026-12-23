@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { thread, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, thread, withFixture } from "./harness.js";
 
 const body = (html) => thread.replace(/<div class="a3s aiL">.*?<\/div>/su, `<div class="a3s aiL">${html}</div>`);
 
@@ -9,15 +9,13 @@ test("an image-only message shows the image coverage note next to the low-risk l
     '<p><img alt="" width="600" height="800" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></p><p>Hi</p>',
   );
   await withFixture(
-    async ({ gmail }) => {
+    async ({ gmail, context }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
-      assert.equal(
-        await banner
-          .getByText("This message is mostly images; text inside images isn’t checked.", { exact: true })
-          .isVisible(),
-        true,
-      );
+      await assertSilent(banner);
+      await askForCheck(context);
+      await banner
+        .getByText("This message is mostly images; text inside images isn’t checked.", { exact: true })
+        .waitFor();
     },
     page,
     { mode: null },
@@ -31,8 +29,10 @@ test("text hidden by styling is reported next to the label, a normal styled para
       '</span><div style="color:#ffffff;background:#ffffff">white on white text that nobody can see here</div>',
   );
   await withFixture(
-    async ({ gmail }) => {
+    async ({ gmail, context }) => {
       const banner = gmail.locator(".gpc-banner");
+      await assertSilent(banner);
+      await askForCheck(context);
       await banner
         .locator(".gpc-summary-note")
         .getByText("Some of this message’s text is hidden by its styling.", { exact: true })
@@ -47,7 +47,7 @@ test("text hidden by styling is reported next to the label, a normal styled para
   await withFixture(
     async ({ gmail }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
+      await assertSilent(banner);
       assert.equal(await banner.getByText(/hidden by its styling/u).count(), 0);
     },
     plain,
@@ -61,9 +61,9 @@ test("an image that loads after the first check is counted when it loads", async
     encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"></svg>');
   const page = body('<p><img alt="" id="late"></p><p>Hi</p>');
   await withFixture(
-    async ({ gmail }) => {
+    async ({ gmail, context }) => {
       const banner = gmail.locator(".gpc-banner");
-      await banner.getByText("No strong warning signs", { exact: true }).waitFor();
+      await assertSilent(banner);
       assert.equal(await banner.getByText(/mostly images/u).count(), 0);
       await gmail.evaluate((src) => {
         document.querySelector("#late").setAttribute("src", src);
@@ -71,7 +71,9 @@ test("an image that loads after the first check is counted when it loads", async
       await banner
         .locator(".gpc-summary-note")
         .getByText("This message is mostly images; text inside images isn’t checked.", { exact: true })
-        .waitFor();
+        .waitFor({ state: "attached" });
+      await askForCheck(context);
+      await banner.locator(".gpc-summary-note", { hasText: "This message is mostly images" }).waitFor();
     },
     page,
     { mode: null },

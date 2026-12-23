@@ -21,7 +21,7 @@ const watchLiveRegions = (gmail) =>
 test("a thread that opens with three messages changes only the thread summary's live region", async (t) => {
   await withFixture(
     async ({ gmail }) => {
-      await gmail.locator(".gpc-banner .gpc-label").first().waitFor();
+      await gmail.locator(".gpc-banner .gpc-label").first().waitFor({ state: "attached" });
       await watchLiveRegions(gmail);
       await gmail.evaluate(
         (html) => document.querySelector("main").insertAdjacentHTML("beforeend", html),

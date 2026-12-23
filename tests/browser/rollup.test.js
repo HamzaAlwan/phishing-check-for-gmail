@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MESSAGES, article, installContrast, paintGmailTheme, withArticles } from "./contrast.js";
-import { wait, withFixture } from "./harness.js";
+import { assertSilent, wait, withFixture } from "./harness.js";
 
 test("the thread summary names itself, uses the design tokens, and each count leads to its first message", async (t) => {
   await withFixture(
@@ -10,10 +10,8 @@ test("the thread summary names itself, uses the design tokens, and each count le
       await gmail.setViewportSize({ width: 1280, height: 900 });
       const rollup = gmail.locator(".gpc-rollup");
       await rollup.getByRole("button", { name: "1 likely phishing" }).waitFor();
-      assert.equal(
-        await rollup.textContent(),
-        "Phishing check · 3 messages: 1 likely phishing 1 suspicious 1 with no strong warning signs",
-      );
+      assert.equal(await rollup.textContent(), "Phishing check · 3 messages: 1 likely phishing 1 suspicious");
+      await assertSilent(gmail.locator(".gpc-banner").first());
       const style = await rollup.evaluate((node) => ({
         font: getComputedStyle(node).fontFamily,
         size: getComputedStyle(node).fontSize,
@@ -33,7 +31,7 @@ test("the thread summary names itself, uses the design tokens, and each count le
       }));
       assert.equal(start.margin, "17px");
       assert.equal(Math.round(start.inset - start.parentPadding), 17);
-      assert.deepEqual([style.worst, style.icon, style.others], ["likely-phishing", true, ["", ""]]);
+      assert.deepEqual([style.worst, style.icon, style.others], ["likely-phishing", true, [""]]);
       await rollup.getByRole("button", { name: "1 suspicious" }).click();
       const focused = await gmail.evaluate(() => {
         const banner = document.activeElement.closest(".gpc-banner");
@@ -131,10 +129,8 @@ test("a check that throws for one message shows Unable to check there, leaves th
       await gmail.waitForFunction(() => document.querySelectorAll(".gpc-banner .gpc-label").length === 2);
       const labels = await gmail.locator(".gpc-banner .gpc-label").allTextContents();
       assert.deepEqual(labels, ["Unable to check", "No strong warning signs"]);
-      assert.equal(
-        await rollup.textContent(),
-        "Phishing check · 2 messages: 1 unable to check 1 with no strong warning signs",
-      );
+      assert.equal(await rollup.textContent(), "Phishing check · 2 messages: 1 unable to check");
+      await assertSilent(gmail.locator(".gpc-banner").nth(1));
 
       // Copy diagnostics is offered once two threads in a row cannot be read (session/health.js), so the sender is
       // made unreadable and two thread routes are opened, the first after the load grace. Each route checks the
@@ -240,9 +236,10 @@ test("a sender with invalid punycode leaves both messages of the thread scored a
       const labels = await gmail.locator(".gpc-banner .gpc-label").allTextContents();
       assert.ok(settled, `both banners are scored: ${JSON.stringify(labels)}`);
       for (const label of labels) assert.ok(!["Not checked", "Unable to check"].includes(label.trim()), label);
-      assert.match(await gmail.locator(".gpc-rollup").textContent(), /^Phishing check · 2 messages: /u);
+      assert.equal(await gmail.locator(".gpc-rollup").textContent(), "Phishing check · 2 messages: 1 suspicious");
     },
-    withArticles(first, MESSAGES.low),
+    // A warning second, so there is a summary line to show.
+    withArticles(first, MESSAGES.suspicious),
     { mode: "automatic" },
   );
 });

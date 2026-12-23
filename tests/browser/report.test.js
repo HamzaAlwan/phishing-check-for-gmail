@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openExtensionPage, thread, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, openExtensionPage, thread, withFixture } from "./harness.js";
 import { whyFor } from "../../src/ui/guidance.js";
 
 const mismatched = thread.replace("https://support.shop.example/help", "https://different.example/login");
@@ -55,21 +55,24 @@ async function automatic(context, gmail) {
   await gmail.locator(".gpc-banner[data-collapsed='true']").waitFor({ state: "attached" });
 }
 
-test("a Safe banner in Automatic mode is one quiet line", async () => {
+test("a Safe result in Automatic mode draws no banner; asked for, it is short", async () => {
   await withFixture(async ({ gmail, context }) => {
     await automatic(context, gmail);
     const banner = gmail.locator(".gpc-banner");
-    assert.equal(await banner.getAttribute("data-collapsed"), "true");
-    assert.equal(await gmail.getByText("Authentication was not checked.", { exact: true }).isVisible(), true);
+    await assertSilent(banner);
+    await askForCheck(context);
+    await gmail.getByText("Authentication was not checked.", { exact: true }).waitFor();
     assert.equal(await banner.getByRole("button", { name: "Details", exact: true }).isVisible(), false);
     assert.ok((await banner.evaluate((node) => node.getBoundingClientRect().height)) <= 64);
   });
 });
 
-test("a simple Safe result shows its notes in the summary", async () => {
+test("a simple Safe result, asked for, shows its notes in the summary", async () => {
   await withFixture(async ({ gmail, context }) => {
     await automatic(context, gmail);
-    assert.equal(await gmail.getByText("No matching rules.", { exact: true }).isVisible(), true);
+    await assertSilent(gmail.locator(".gpc-banner"));
+    await askForCheck(context);
+    await gmail.getByText("No matching rules.", { exact: true }).waitFor();
     assert.equal(await gmail.getByText("Authentication was not checked.", { exact: true }).isVisible(), true);
   });
 });
@@ -103,7 +106,7 @@ test("a collapsed banner reopens when the risk rises", async () => {
   });
 });
 
-test("a tracked newsletter gets the quiet Safe banner with its 0-point finding under Details", async () => {
+test("a tracked newsletter draws no banner; asked for, it keeps its 0-point finding under Details", async () => {
   const tracked = thread.replace(
     "https://support.shop.example/help",
     "https://shop.us1.list-manage.com/track/click?u=1",
@@ -112,11 +115,17 @@ test("a tracked newsletter gets the quiet Safe banner with its 0-point finding u
     const options = await openExtensionPage(context, gmail, "options.html");
     await options.getByRole("radio", { name: "Automatic", exact: true }).check();
     await options.getByText("Settings saved.", { exact: true }).waitFor();
-    await gmail.locator(".gpc-banner .gpc-score", { hasText: "0 / 100" }).waitFor({ state: "attached" });
-    assert.equal(await gmail.locator(".gpc-banner").getAttribute("data-collapsed"), "true");
-    const points = gmail.locator(".gpc-banner .gpc-finding .gpc-points");
-    assert.equal(await points.isVisible(), false);
-    await gmail.getByRole("button", { name: "Details", exact: true }).click();
+    const banner = gmail.locator(".gpc-banner");
+    const points = banner.locator(".gpc-finding .gpc-points");
+    await points.waitFor({ state: "attached" });
+    await assertSilent(banner);
+    assert.equal(await banner.getByText(/\d+ \/ 100/u).count(), 0, "a score of 0 is not shown");
+    // Asking opens the details; the finding goes away with them and comes back.
+    await askForCheck(context);
+    const details = gmail.getByRole("button", { name: "Details", exact: true });
+    await details.click();
+    await points.waitFor({ state: "hidden" });
+    await details.click();
     assert.equal(await points.textContent(), "0");
     assert.equal(await points.isVisible(), true);
   }, tracked);

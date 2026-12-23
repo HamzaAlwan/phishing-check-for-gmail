@@ -1,7 +1,7 @@
 // The Outfit font never moves anything after first paint, and on a cold load it is what the user sees.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openExtensionPage, withFixture } from "./harness.js";
+import { openExtensionPage, thread, withFixture } from "./harness.js";
 
 // Which face renders `node`'s text: its measured width against the same text drawn in Outfit and in the fallback.
 const renderedFace = (node) => {
@@ -51,7 +51,8 @@ test("the banner's buttons keep their size from first paint, in the font the use
         t.diagnostic(`Gmail run ${run + 1}: ${layouts.length} layout(s), ${face}`);
         assert.equal(layouts.length, 1, layouts.join(" | "));
       },
-      undefined,
+      // A warning: a quiet message draws no banner to measure.
+      thread.replace("https://support.shop.example/help", "https://different.example/guide"),
       { mode: "automatic" },
     );
   }

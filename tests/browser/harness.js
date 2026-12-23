@@ -143,6 +143,25 @@ async function runFixture(
   }
 }
 
+export const QUIET_LABEL = "No strong warning signs";
+
+// Waits for the quiet result in `banner`, which proves its check has finished, and states that none of it is on screen.
+export async function assertSilent(banner) {
+  await banner.locator(".gpc-label", { hasText: QUIET_LABEL }).waitFor({ state: "attached" });
+  assert.equal(await banner.isVisible(), false, "a quiet result draws no banner");
+}
+
+// The keyboard shortcut: the message the worker sends the Gmail tab for it (src/background.js).
+export async function askForCheck(context) {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  await worker.evaluate(async () => {
+    // Only the Gmail tab listens; a test may have an extension page open beside it.
+    for (const { id } of await chrome.tabs.query({})) {
+      await chrome.tabs.sendMessage(id, { type: "check-message" }).catch(() => {});
+    }
+  });
+}
+
 // Gives the extension a month of sender history that holds nobody, so the open message's sender is new to the reader.
 export async function forgetAllSenders(gmail, context) {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));

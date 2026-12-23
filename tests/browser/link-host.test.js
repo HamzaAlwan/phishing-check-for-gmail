@@ -123,7 +123,7 @@ test("a message with invalid punycode hosts still gets a verdict", async (t) => 
       }, PUNYCODE);
       t.diagnostic("Chrome new URL(): " + JSON.stringify(parsed));
       const label = gmail.locator(".gpc-banner .gpc-label");
-      await label.waitFor();
+      await label.waitFor({ state: "attached" });
       // "Not checked" is the label of a banner whose check never produced a result (the check threw).
       const settled = await gmail
         .waitForFunction(

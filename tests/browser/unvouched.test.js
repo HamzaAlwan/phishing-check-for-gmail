@@ -1,13 +1,13 @@
-// A quiet message from a new sender: "Can’t vouch for this sender", one neutral line that moves nothing on the page.
+// A quiet message from a new sender: "Can’t vouch for this sender", one neutral line. Any other quiet message draws
+// no banner.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contactKey } from "../../src/privacy/history.js";
-import { openExtensionPage, thread, withFixture } from "./harness.js";
+import { askForCheck, assertSilent, openExtensionPage, QUIET_LABEL as QUIET, thread, withFixture } from "./harness.js";
 
 const DAY = 86400000;
 const SALT = "fixture-salt";
 const UNVOUCHED = "Can’t vouch for this sender";
-const QUIET = "No strong warning signs";
 const LONG_SITE = "a-very-long-name-for-a-payment-portal-of-an-unknown-company.example";
 
 const mailFrom = (address, site = "pay-portal.example") =>
@@ -38,7 +38,7 @@ async function withHistory(stored, html, run) {
       const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
       await worker.evaluate((senderHistory) => chrome.storage.local.set({ senderHistory }), stored);
       await gmail.reload();
-      await gmail.locator(".gpc-label").waitFor();
+      await gmail.locator(".gpc-label").waitFor({ state: "attached" });
       await worker.evaluate(async (before) => {
         for (let attempt = 0; attempt < 250; attempt++) {
           const { senderHistory } = await chrome.storage.local.get("senderHistory");
@@ -57,6 +57,7 @@ async function withHistory(stored, html, run) {
 }
 
 const labelOf = (gmail) => gmail.locator(".gpc-label").textContent();
+const assertQuiet = (gmail) => assertSilent(gmail.locator(".gpc-banner"));
 
 test("a new sender with a link elsewhere gets the middle result, without any sign of a warning", async () => {
   await withHistory(history(), mailFrom("ann@acme-billing.example"), async ({ gmail, context, worker }) => {
@@ -89,12 +90,10 @@ test("a new sender with a link elsewhere gets the middle result, without any sig
 
 test("a sender seen before, on a domain or a free mail address, gets the quiet result", async () => {
   await withHistory(history({ entries: await seen("acme.example") }), mailFrom("ann@acme.example"), async ({ gmail }) =>
-    assert.equal(await labelOf(gmail), QUIET),
+    assertQuiet(gmail),
   );
   const known = history({ entries: await seen("gmail.com"), addresses: await seen("addr:ann.lee@gmail.com") });
-  await withHistory(known, mailFrom("Ann.Lee@gmail.com"), async ({ gmail }) =>
-    assert.equal(await labelOf(gmail), QUIET),
-  );
+  await withHistory(known, mailFrom("Ann.Lee@gmail.com"), async ({ gmail }) => assertQuiet(gmail));
 });
 
 test("a new Gmail address is named in full, and not on an install that only just began to count addresses", async () => {
@@ -105,7 +104,7 @@ test("a new Gmail address is named in full, and not on an install that only just
   });
   const { addressesSince: _counted, ...older } = history({ entries: await seen("gmail.com") });
   await withHistory(older, html, async ({ gmail, worker }) => {
-    assert.equal(await labelOf(gmail), QUIET);
+    await assertQuiet(gmail);
     const { senderHistory } = await worker.evaluate(() => chrome.storage.local.get("senderHistory"));
     assert.ok(Date.now() - senderHistory.addressesSince < DAY);
     assert.ok(!JSON.stringify(senderHistory).includes("ann.lee"));
@@ -113,9 +112,7 @@ test("a new Gmail address is named in full, and not on an install that only just
 });
 
 test("a history of an unknown form gives the quiet result", async () => {
-  await withHistory({ version: 99 }, mailFrom("ann@acme-billing.example"), async ({ gmail }) =>
-    assert.equal(await labelOf(gmail), QUIET),
-  );
+  await withHistory({ version: 99 }, mailFrom("ann@acme-billing.example"), async ({ gmail }) => assertQuiet(gmail));
 });
 
 // Puts one message in place of the open one, as Gmail does when it moves to another message or redraws it.
@@ -139,7 +136,7 @@ test("a message Gmail redraws while its sender is looked up still gets the middl
       while (Date.now() < until);
     });
     await show(gmail, "#msg-f:77", "ann@acme-billing.example");
-    await gmail.locator(".gpc-label").getByText(QUIET, { exact: true }).waitFor();
+    await assertQuiet(gmail);
     await gmail.waitForTimeout(200);
     await show(gmail, "#msg-f:77", "ann@acme-billing.example");
     await busy;
@@ -155,9 +152,9 @@ test("a failing history store gives the quiet result", async () => {
         key === "senderHistory" ? Promise.reject(new Error("storage failed")) : get(key, ...rest);
     });
     await show(gmail, "#msg-f:78", "ann@acme-billing.example");
-    await gmail.locator(".gpc-label").waitFor();
+    await gmail.locator(".gpc-label").waitFor({ state: "attached" });
     await gmail.waitForTimeout(500);
-    assert.equal(await labelOf(gmail), QUIET);
+    await assertQuiet(gmail);
   });
 });
 
@@ -169,31 +166,47 @@ test("a new sender on the trusted list gets the quiet result", async () => {
     await options.locator("#trusted-status").getByText("Settings saved.", { exact: true }).waitFor();
     await gmail.bringToFront();
     await show(gmail, "#msg-f:79", "ann@acme-billing.example");
-    await gmail.locator(".gpc-label").waitFor();
+    await gmail.locator(".gpc-label").waitFor({ state: "attached" });
     await gmail.waitForTimeout(500);
-    assert.equal(await labelOf(gmail), QUIET);
+    await assertQuiet(gmail);
     await show(gmail, "#msg-f:80", "bob@other-company.example");
     await gmail.locator(".gpc-label").getByText(UNVOUCHED, { exact: true }).waitFor();
   });
 });
 
-test("the banner keeps its height when the sender turns out to be new, also with long names", async (t) => {
-  const page = mailFrom("ann@acme-billing.example", LONG_SITE);
+// Where the message text starts, frame by frame, from the moment `address`'s message replaces the open one.
+const textPositions = (gmail, address) =>
+  gmail.evaluate(
+    ([html]) =>
+      new Promise((resolve) => {
+        const article = new DOMParser().parseFromString(html, "text/html").querySelector("article");
+        article.querySelector("[data-message-id]").setAttribute("data-message-id", "#msg-f:81");
+        const next = document.importNode(article, true);
+        document.querySelector("article").replaceWith(next);
+        const positions = [];
+        const start = performance.now();
+        const tick = () => {
+          const top = Math.round(next.querySelector(".a3s").getBoundingClientRect().top);
+          if (top !== positions.at(-1)) positions.push(top);
+          if (performance.now() - start < 1500) requestAnimationFrame(tick);
+          else resolve(positions);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [mailFrom(address, LONG_SITE)],
+  );
+
+test("a new sender's banner moves the message text at most once, also with long names", async (t) => {
   for (const width of [1280, 700]) {
-    const heights = [];
-    for (const stored of [history({ entries: await seen("acme-billing.example") }), history()]) {
-      await withHistory(stored, page, async ({ gmail }) => {
-        await gmail.setViewportSize({ width, height: 800 });
-        const box = await gmail.locator(".gpc-banner").boundingBox();
-        heights.push([await labelOf(gmail), Math.round(box.height)]);
-      });
-    }
-    t.diagnostic(JSON.stringify({ width, heights }));
-    assert.deepEqual(
-      heights.map(([label]) => label),
-      [QUIET, UNVOUCHED],
-    );
-    assert.equal(heights[0][1], heights[1][1], `height at ${width}px`);
+    await withHistory(await knownSender(), mailFrom("ann@known.example"), async ({ gmail }) => {
+      await gmail.setViewportSize({ width, height: 800 });
+      const positions = await textPositions(gmail, "ann@acme-billing.example");
+      t.diagnostic(JSON.stringify({ width, positions }));
+      assert.equal(await labelOf(gmail), UNVOUCHED);
+      assert.equal(await gmail.locator(".gpc-banner").isVisible(), true);
+      assert.ok(positions.length <= 2, positions.join(" -> "));
+      assert.ok(positions.at(-1) >= positions[0], "the text only ever moves down, to make room");
+    });
   }
 });
 
@@ -206,7 +219,13 @@ for (const [theme, page] of [
       [UNVOUCHED, history()],
       [QUIET, history({ entries: await seen("acme-billing.example") })],
     ]) {
-      await withHistory(stored, mailFrom("ann@acme-billing.example"), async ({ gmail }) => {
+      await withHistory(stored, mailFrom("ann@acme-billing.example"), async ({ gmail, context }) => {
+        // The quiet result is on screen only once the reader asks for the check.
+        if (label === QUIET) {
+          await assertQuiet(gmail);
+          await askForCheck(context);
+          await gmail.locator(".gpc-label").waitFor();
+        }
         await gmail.evaluate((color) => {
           for (const node of [document.body, document.querySelector("[role=main]")]) node.style.background = color;
         }, page);
