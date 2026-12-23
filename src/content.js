@@ -391,13 +391,13 @@ function firstContactFor(state, snapshot) {
   const cacheKey = (address ?? organization) + "\n" + id;
   if (!firstContacts.has(cacheKey)) {
     firstContacts.set(cacheKey, NOT_FIRST);
-    historyLookups = historyLookups.then(() => resolveFirstContact(state, { cacheKey, organization, address, id }));
+    historyLookups = historyLookups.then(() => resolveFirstContact({ cacheKey, organization, address, id }));
   }
   return firstContacts.get(cacheKey);
 }
 
 // Reads here; the worker writes (RECORD_CONTACT), so two Gmail tabs never overwrite each other's entry.
-async function resolveFirstContact(state, { cacheKey, organization, address, id }) {
+async function resolveFirstContact({ cacheKey, organization, address, id }) {
   try {
     const now = Date.now();
     const stored = (await extensionContext.request((api) => api.storage.local.get(HISTORY_KEY)))[HISTORY_KEY];
@@ -413,7 +413,10 @@ async function resolveFirstContact(state, { cacheKey, organization, address, id 
     const entry = { salt, key, messageKey, ...(addressKey && { addressKey }) };
     if ((await toWorker({ type: RECORD_CONTACT, entry })) !== true) return;
     firstContacts.set(cacheKey, { firstContact, firstAddress });
-    if ((firstContact || firstAddress) && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
+    if (!firstContact && !firstAddress) return;
+    // Every banner of the message, not only the one that asked: Gmail can redraw the message during the lookup.
+    for (const state of activeStates)
+      if (state.message.id === id && state.result && state.snapshot) scoreState(state, state.snapshot);
   } catch {
     // Storage unavailable, or the extension context lost: the signal is simply absent.
   }

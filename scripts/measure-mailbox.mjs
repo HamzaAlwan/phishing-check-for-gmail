@@ -307,8 +307,6 @@ function linkTextFacts(links, senderOrganization, catalog) {
 
 const describeFindings = (findings) => findings.map(({ code, points }) => `${code} ${points}`).join(", ");
 
-// Analyses one prepared message at Standard and at High, with Gmail's own headers read, and adds it to the tally.
-// Returns false when the analysis itself fails; the caller counts that as unreadable.
 // How often an unflagged message would read "Can't vouch for this sender", had the extension been installed on the
 // first message's day and every message been opened, in date order. Nothing counts during the history's first two weeks.
 export function newSenderCounts(contacts) {
@@ -333,6 +331,8 @@ function formatNewSenders(contacts) {
   return `Can’t vouch for this sender: ${unvouched} of ${unflagged} unflagged messages (${percent}%), after two weeks of history.`;
 }
 
+// Analyses one prepared message at Standard and at High, with Gmail's own headers read, and adds it to the tally.
+// Returns false when the analysis itself fails; the caller counts that as unreadable.
 export function measureMessage(tally, message, { own = [], catalog = defaultCatalog } = {}) {
   const { snapshot, headerSource, group, date, domain } = message;
   const isFree = isFreeMail({ organization: domain }, catalog);

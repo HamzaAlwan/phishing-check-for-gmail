@@ -28,7 +28,7 @@
 }
 
 /* Suspicious and Likely phishing tint the whole card: a full border and a light wash mixed from the risk colour.
-   Low risk and not checked keep the neutral card. The change is immediate, never animated, so a warning reads at once. */
+   Results without a warning and not checked keep the neutral card. The change is immediate, never animated, so a warning reads at once. */
 .gpc-banner:is([data-risk="suspicious"], [data-risk="likely-phishing"]) {
   --gpc-banner-border: color-mix(in oklab, var(--gpc-risk) 42%, var(--gpc-card));
   --gpc-banner-background: color-mix(in oklab, var(--gpc-risk-wash) 60%, var(--gpc-card));

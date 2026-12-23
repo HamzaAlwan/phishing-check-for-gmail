@@ -4828,6 +4828,7 @@
       Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
     );
     const label = riskLabel(score, sensitivity);
+    const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
     const snapshot = { sender, links, attachments };
     const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
@@ -4837,7 +4838,7 @@
       ...unvouched && { unvouched },
       coverage,
       ...linkCoverage,
-      findings,
+      findings: shownFindings,
       ...findings.length > 0 && { scoreParts },
       ...trust && { trust },
       ...authentication && { authentication }
@@ -8641,11 +8642,11 @@
     const cacheKey = (address ?? organization) + "\n" + id;
     if (!firstContacts.has(cacheKey)) {
       firstContacts.set(cacheKey, NOT_FIRST);
-      historyLookups = historyLookups.then(() => resolveFirstContact(state, { cacheKey, organization, address, id }));
+      historyLookups = historyLookups.then(() => resolveFirstContact({ cacheKey, organization, address, id }));
     }
     return firstContacts.get(cacheKey);
   }
-  async function resolveFirstContact(state, { cacheKey, organization, address, id }) {
+  async function resolveFirstContact({ cacheKey, organization, address, id }) {
     try {
       const now = Date.now();
       const stored = (await extensionContext.request((api) => api.storage.local.get(HISTORY_KEY)))[HISTORY_KEY];
@@ -8659,7 +8660,9 @@
       const entry = { salt, key, messageKey, ...addressKey && { addressKey } };
       if (await toWorker({ type: RECORD_CONTACT, entry }) !== true) return;
       firstContacts.set(cacheKey, { firstContact, firstAddress });
-      if ((firstContact || firstAddress) && isAttached(state) && state.snapshot) scoreState(state, state.snapshot);
+      if (!firstContact && !firstAddress) return;
+      for (const state of activeStates)
+        if (state.message.id === id && state.result && state.snapshot) scoreState(state, state.snapshot);
     } catch {
     }
   }

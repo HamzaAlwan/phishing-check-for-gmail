@@ -206,3 +206,8 @@ test("addresses have their own limit and push out no domain", () => {
 test("an entry with a malformed address hash is dropped", () => {
   assert.equal(mergeContact(null, contact({ addressKey: "me@gmail.com" }), start), null);
 });
+
+test("a damaged start date for addresses is replaced by the next write", () => {
+  const damaged = { ...createHistory(start, "s"), addressesSince: "x" };
+  assert.equal(mergeContact(damaged, contact(), start + DAY).addressesSince, start + DAY);
+});

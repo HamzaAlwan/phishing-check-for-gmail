@@ -103,3 +103,10 @@ test("passed authentication does not vouch for a new sender", () => {
   const headers = { binding: "strong", context: "gmail", methods };
   assert.ok(fresh(elsewhere, { headers }).unvouched);
 });
+
+test("a warning from a new free-mail address looks as it did: the note is left out", () => {
+  const message = mail({ sender: { name: "PayPal", address: "sam.lee@gmail.com" } });
+  const first = analyzeMessage(message, { firstAddress: true });
+  assert.notEqual(first.label, "Safe");
+  assert.deepEqual(first, analyzeMessage(message));
+});

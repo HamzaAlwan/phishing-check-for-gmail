@@ -497,14 +497,14 @@ export function badgeFor(labels) {
   return { level: "" };
 }
 
-export function itSummary(result) {
+export function itSummary(result, options = {}) {
   if (!isChecked(result)) return "";
   const codes = result.findings.map((finding) => finding.code).join(", ") || "none";
   const auth = result.authentication
     ? result.authentication.methods.map((method) => method.method + " " + method.status).join(", ")
     : "not checked";
   return [
-    "Band: " + displayRiskLabel(shownLabel(result)),
+    "Band: " + presentResult(result, options).displayLabel,
     "Score: " + result.score + "/100",
     "Rules: " + codes,
     "Authentication: " + auth,

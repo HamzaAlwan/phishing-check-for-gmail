@@ -78,4 +78,5 @@ test("the AI's low risk neither matches nor contradicts the middle result", () =
 
 test("the copied summary names the shown result", () => {
   assert.match(itSummary(linked), /^Band: Can’t vouch for this sender$/mu);
+  assert.match(itSummary(linked, { healthBroken: true }), /^Band: Not fully checked$/mu);
 });

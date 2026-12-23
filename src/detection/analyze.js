@@ -10,7 +10,7 @@ import {
   weakLinkPoints,
 } from "./links.js";
 import { COMBINATION_CAP, combineFindings } from "./combinations.js";
-import { LABELS, STATUS, riskLabel } from "../settings.js";
+import { LABELS, STATUS, isWarning, riskLabel } from "../settings.js";
 import { checkContent } from "./content.js";
 import { checkAttachments } from "./attachments.js";
 import { evaluateTrust, trustedEntry } from "./trust.js";
@@ -521,6 +521,8 @@ export function analyzeMessage(
     Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0),
   );
   const label = riskLabel(score, sensitivity);
+  // A warning has stronger things to say, and a note more could fold one of its findings away.
+  const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
   const snapshot = { sender, links, attachments };
   const unvouched =
     label === LABELS.safe && !trust
@@ -533,7 +535,7 @@ export function analyzeMessage(
     ...(unvouched && { unvouched }),
     coverage,
     ...linkCoverage,
-    findings,
+    findings: shownFindings,
     ...(findings.length > 0 && { scoreParts }),
     ...(trust && { trust }),
     ...(authentication && { authentication }),

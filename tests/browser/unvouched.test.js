@@ -112,10 +112,69 @@ test("a new Gmail address is named in full, and not on an install that only just
   });
 });
 
-test("a history that can't be read gives the quiet result", async () => {
+test("a history of an unknown form gives the quiet result", async () => {
   await withHistory({ version: 99 }, mailFrom("ann@acme-billing.example"), async ({ gmail }) =>
     assert.equal(await labelOf(gmail), QUIET),
   );
+});
+
+// Puts one message in place of the open one, as Gmail does when it moves to another message or redraws it.
+const show = (gmail, id, address) =>
+  gmail.evaluate(
+    ([html, messageId]) => {
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const article = page.querySelector("article");
+      article.querySelector("[data-message-id]").setAttribute("data-message-id", messageId);
+      document.querySelector("article").replaceWith(document.importNode(article, true));
+    },
+    [mailFrom(address), id],
+  );
+const knownSender = async () => history({ entries: await seen("known.example") });
+
+test("a message Gmail redraws while its sender is looked up still gets the middle result", async () => {
+  await withHistory(await knownSender(), mailFrom("ann@known.example"), async ({ gmail, worker }) => {
+    // The lookup waits for the worker's reply, so a busy worker holds it open.
+    const busy = worker.evaluate(() => {
+      const until = Date.now() + 1500;
+      while (Date.now() < until);
+    });
+    await show(gmail, "#msg-f:77", "ann@acme-billing.example");
+    await gmail.locator(".gpc-label").getByText(QUIET, { exact: true }).waitFor();
+    await gmail.waitForTimeout(200);
+    await show(gmail, "#msg-f:77", "ann@acme-billing.example");
+    await busy;
+    await gmail.locator(".gpc-label").getByText(UNVOUCHED, { exact: true }).waitFor();
+  });
+});
+
+test("a failing history store gives the quiet result", async () => {
+  await withHistory(await knownSender(), mailFrom("ann@known.example"), async ({ gmail, worker }) => {
+    await worker.evaluate(() => {
+      const get = chrome.storage.local.get.bind(chrome.storage.local);
+      chrome.storage.local.get = (key, ...rest) =>
+        key === "senderHistory" ? Promise.reject(new Error("storage failed")) : get(key, ...rest);
+    });
+    await show(gmail, "#msg-f:78", "ann@acme-billing.example");
+    await gmail.locator(".gpc-label").waitFor();
+    await gmail.waitForTimeout(500);
+    assert.equal(await labelOf(gmail), QUIET);
+  });
+});
+
+test("a new sender on the trusted list gets the quiet result", async () => {
+  await withHistory(await knownSender(), mailFrom("ann@known.example"), async ({ gmail, context }) => {
+    const options = await openExtensionPage(context, gmail, "options.html");
+    await options.getByLabel("Trusted senders and domains").fill("acme-billing.example");
+    await options.getByRole("button", { name: "Save trusted senders" }).click();
+    await options.locator("#trusted-status").getByText("Settings saved.", { exact: true }).waitFor();
+    await gmail.bringToFront();
+    await show(gmail, "#msg-f:79", "ann@acme-billing.example");
+    await gmail.locator(".gpc-label").waitFor();
+    await gmail.waitForTimeout(500);
+    assert.equal(await labelOf(gmail), QUIET);
+    await show(gmail, "#msg-f:80", "bob@other-company.example");
+    await gmail.locator(".gpc-label").getByText(UNVOUCHED, { exact: true }).waitFor();
+  });
 });
 
 test("the banner keeps its height when the sender turns out to be new, also with long names", async (t) => {

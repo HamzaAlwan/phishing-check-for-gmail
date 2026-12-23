@@ -1454,12 +1454,12 @@
     [LABELS.safe]: () => "with no strong warning signs",
     [UNVOUCHED_LABEL]: (count) => count === 1 ? "new sender" : "new senders"
   };
-  function itSummary(result) {
+  function itSummary(result, options = {}) {
     if (!isChecked(result)) return "";
     const codes = result.findings.map((finding) => finding.code).join(", ") || "none";
     const auth = result.authentication ? result.authentication.methods.map((method) => method.method + " " + method.status).join(", ") : "not checked";
     return [
-      "Band: " + displayRiskLabel(shownLabel(result)),
+      "Band: " + presentResult(result, options).displayLabel,
       "Score: " + result.score + "/100",
       "Rules: " + codes,
       "Authentication: " + auth
@@ -3050,7 +3050,7 @@
   });
   node("copy-summary").addEventListener("click", () => {
     const message = selectedMessage();
-    const summary = itSummary(message?.result);
+    const summary = itSummary(message?.result, { healthBroken: health?.broken === true });
     decision = { ...decisionOn(decision, message?.id ?? ""), summary };
     paintDecision();
     if (!summary) return;

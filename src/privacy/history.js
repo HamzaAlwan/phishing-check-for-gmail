@@ -1,5 +1,6 @@
-// Local record of which sender domains, and which addresses on free mail services, have written before. Kept only in chrome.storage.local (never synced),
-// as salted SHA-256 hashes, bounded in size. It adds no points itself; analyze.js uses it only in combinations.
+// Local record of which sender domains, and which addresses on free mail services, have written before.
+// Kept only in chrome.storage.local (never synced), as salted SHA-256 hashes, bounded in size. It adds no points itself;
+// analyze.js uses it in combinations and to decide whether an unflagged sender can be vouched for.
 export const HISTORY_KEY = "senderHistory";
 export const HISTORY_LIMIT = 2000;
 // Free-mail addresses have a limit of their own, so they never push out a domain, which would then look new again.
@@ -87,7 +88,8 @@ export function mergeContact(stored, entry, now) {
   const history = validHistory(stored) ? stored : createHistory(now, entry.salt);
   if (history.salt !== entry.salt) return null;
   const { key, messageKey, addressKey } = entry;
-  const next = { ...recordContact(history, key, messageKey, now), addressesSince: history.addressesSince ?? now };
+  const addressesSince = Number.isFinite(history.addressesSince) ? history.addressesSince : now;
+  const next = { ...recordContact(history, key, messageKey, now), addressesSince };
   if (!addressKey) return next;
   return {
     ...next,

@@ -2818,6 +2818,9 @@ var LABELS = {
   unable: "Unable to check"
 };
 var STATUS = { checked: "checked", unavailable: "unavailable" };
+function isWarning(label) {
+  return label === LABELS.suspicious || label === LABELS.likely;
+}
 function riskLabel(score, sensitivity) {
   const { suspicious, likely } = sensitivities[normalizeSensitivity(sensitivity)];
   if (score >= likely) return LABELS.likely;
@@ -4216,6 +4219,7 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
     Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
   );
   const label = riskLabel(score, sensitivity);
+  const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
   const snapshot = { sender, links, attachments };
   const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
   return {
@@ -4225,7 +4229,7 @@ function analyzeMessage({ sender, links, text, attachments, images, hiddenText, 
     ...unvouched && { unvouched },
     coverage,
     ...linkCoverage,
-    findings,
+    findings: shownFindings,
     ...findings.length > 0 && { scoreParts },
     ...trust && { trust },
     ...authentication && { authentication }

@@ -5128,6 +5128,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       Object.values(scoreParts).reduce((total, points) => total + points, 0) - (trust?.discount ?? 0)
     );
     const label = riskLabel(score, sensitivity);
+    const shownFindings = isWarning(label) ? findings.filter((finding) => !addressFindings.includes(finding)) : findings;
     const snapshot = { sender, links, attachments };
     const unvouched = label === LABELS.safe && !trust ? unvouchedSender({ snapshot, domain, score, firstContact, firstAddress, ownAddress, catalog }) : null;
     return {
@@ -5137,7 +5138,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       ...unvouched && { unvouched },
       coverage,
       ...linkCoverage,
-      findings,
+      findings: shownFindings,
       ...findings.length > 0 && { scoreParts },
       ...trust && { trust },
       ...authentication && { authentication }

@@ -3916,7 +3916,8 @@
     const history = validHistory(stored) ? stored : createHistory(now, entry.salt);
     if (history.salt !== entry.salt) return null;
     const { key, messageKey, addressKey } = entry;
-    const next = { ...recordContact(history, key, messageKey, now), addressesSince: history.addressesSince ?? now };
+    const addressesSince = Number.isFinite(history.addressesSince) ? history.addressesSince : now;
+    const next = { ...recordContact(history, key, messageKey, now), addressesSince };
     if (!addressKey) return next;
     return {
       ...next,

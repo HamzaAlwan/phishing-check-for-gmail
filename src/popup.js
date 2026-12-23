@@ -600,7 +600,7 @@ node("copy-diagnostics").addEventListener("click", () => {
 });
 node("copy-summary").addEventListener("click", () => {
   const message = selectedMessage();
-  const summary = itSummary(message?.result);
+  const summary = itSummary(message?.result, { healthBroken: health?.broken === true });
   decision = { ...decisionOn(decision, message?.id ?? ""), summary };
   paintDecision();
   if (!summary) return;
