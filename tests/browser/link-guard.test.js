@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openExtensionPage, thread, withFixture } from "./harness.js";
+import { forgetAllSenders, openExtensionPage, thread, withFixture } from "./harness.js";
 
 // Gmail keeps the original address in href and its own redirect in data-saferedirecturl.
 const page = thread.replace(
@@ -222,5 +222,62 @@ test("turning off Warn before opening flagged links removes marks and interrupti
     },
     page,
     { mode: "automatic" },
+  );
+});
+
+// The link to another site is what makes the message one that can't be vouched for.
+const newSenderPage = thread
+  .replace('email="help@shop.example"', 'email="ann@acme-billing.example"')
+  .replace(
+    '<p>Read the guide at <a href="https://support.shop.example/help">shop.example</a>.</p>',
+    '<p><a id="signin" href="https://acme-billing.example/account" target="_blank" rel="noopener">Sign in</a></p>' +
+      '<p><a id="plain" href="https://acme-billing.example/unsubscribe" target="_blank" rel="noopener">Unsubscribe</a></p>' +
+      '<p><a href="https://notes.example/story">Our notes</a></p>',
+  );
+
+test("a new sender's action link asks before opening, and a plain link in the same message does not", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await context.route(/^https:\/\/acme-billing\.example\//u, (route) =>
+        route.fulfill({ contentType: "text/html", body: "<title>destination</title>" }),
+      );
+      await forgetAllSenders(gmail, context);
+      await gmail.locator('#signin[data-gpc-flag="new-sender"]').waitFor({ state: "attached" });
+      assert.equal(await gmail.locator("#plain").getAttribute("data-gpc-flag"), null);
+      const note = gmail.locator(".gpc-banner .gpc-flagged-note");
+      await note.waitFor();
+      assert.equal(await note.textContent(), "1 link asks before opening");
+      assert.equal(await gmail.locator(".gpc-label").textContent(), "Can’t vouch for this sender");
+
+      await gmail.locator("#signin").hover();
+      await gmail.getByRole("tooltip").waitFor();
+      assert.equal(await gmail.getByRole("tooltip").textContent(), "Goes to acme-billing.example");
+
+      // The tip lies over the next line until the pointer leaves.
+      await gmail.mouse.move(0, 0);
+      await gmail.getByRole("tooltip").waitFor({ state: "hidden" });
+
+      const unsubscribed = context.waitForEvent("page");
+      await gmail.locator("#plain").click();
+      await (await unsubscribed).close();
+      assert.equal(await gmail.getByRole("alertdialog").count(), 0);
+
+      const dialog = gmail.getByRole("alertdialog");
+      await noNewPage(context, () => gmail.locator("#signin").click());
+      await dialog.waitFor();
+      assert.match(await dialog.innerText(), /This is the first message from acme-billing\.example/u);
+      const opened = context.waitForEvent("page");
+      await dialog.getByRole("button", { name: "Open acme-billing.example in a new tab" }).click();
+      assert.equal((await opened).url(), "https://acme-billing.example/account");
+
+      const options = await openExtensionPage(context, gmail, "options.html");
+      await options.getByLabel("Warn before opening flagged links").uncheck();
+      await options.getByText("Settings saved.", { exact: true }).waitFor();
+      await gmail.bringToFront();
+      await gmail.locator("#signin:not([data-gpc-flag])").waitFor({ state: "attached" });
+      await note.waitFor({ state: "detached" });
+    },
+    newSenderPage,
+    { mode: "automatic", settings: { autoHeaders: false } },
   );
 });

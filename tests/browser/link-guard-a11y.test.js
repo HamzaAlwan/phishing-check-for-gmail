@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { installContrast, paintGmailTheme, withArticles } from "./contrast.js";
-import { withFixture } from "./harness.js";
+import { forgetAllSenders, withFixture } from "./harness.js";
 
 const LONG = "secure-login.account-verification.customer-support-portal.billing.different-domain-name.example";
 const page = (top = 0) =>
@@ -140,5 +140,43 @@ test("the flagged-link mark keeps 3:1 on a dark message, and floating borders se
     },
     page(),
     { mode: "automatic" },
+  );
+});
+
+test("the new sender's mark is neutral, not the finding's red wave, and keeps 3:1 in both themes", async (t) => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await forgetAllSenders(gmail, context);
+      await gmail.locator('#good[data-gpc-flag="new-sender"]').waitFor({ state: "attached" });
+      await installContrast(gmail);
+      for (const dark of [false, true]) {
+        await paintGmailTheme(gmail, dark);
+        await gmail.waitForFunction(
+          (tone) => document.querySelector("#good").getAttribute("data-gpc-flag-theme") === tone,
+          dark ? "dark" : "light",
+        );
+        const mark = await gmail.evaluate(() => {
+          const link = document.querySelector("#good");
+          const style = getComputedStyle(link);
+          return {
+            line: style.textDecorationStyle,
+            color: window.gpcContrast.rgb(style.textDecorationColor).slice(0, 3),
+            contrast: window.gpcContrast.against(style.textDecorationColor, link),
+          };
+        });
+        t.diagnostic(JSON.stringify({ dark, mark }));
+        assert.equal(mark.line, "dotted");
+        // The blue-grey of the "Can’t vouch for this sender" banner (report.css, --gpc-risk).
+        assert.deepEqual(mark.color, dark ? [181, 201, 229] : [69, 93, 123]);
+        assert.ok(mark.contrast >= 3, `mark contrast ${mark.contrast}:1`);
+      }
+    },
+    withArticles(
+      '<article class="adn ads"><header class="gE"><span class="gD" name="Ann" email="ann@acme-billing.example">Ann</span></header>' +
+        '<div class="ii gt" data-message-id="#msg-f:5002"><div class="a3s aiL">' +
+        '<p><a id="good" href="https://acme-billing.example/account">Sign in</a></p>' +
+        '<p><a href="https://notes.example/story">Our notes</a></p></div></div></article>',
+    ),
+    { mode: "automatic", settings: { autoHeaders: false } },
   );
 });

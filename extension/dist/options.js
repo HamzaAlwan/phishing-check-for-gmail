@@ -3415,6 +3415,10 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     if (labelled) return { code: "link-file-disguised", name, ...file };
     return file.kind === "program" ? { code: "link-file-download", name, ...file } : null;
   }
+  function publishedPage(url, destination, catalog) {
+    const page = userContentPage(url, destination);
+    return page && (page.listed || !catalogOwned(destination.organization, catalog)) ? page : null;
+  }
   var signInI18n = /(?<![\p{L}\p{N}])(?:(?:jetzt )?anmelden|einloggen|(?:passwort|kennwort) zurucksetzen|konto (?:bestatigen|verifizieren)|se connecter|connectez-vous|connexion|reinitialiser (?:votre |le )?mot de passe|verifier (?:votre )?compte|iniciar sesion|inicie sesion|acceder a (?:su |tu )?cuenta|restablecer (?:su |tu |la )?contrasena|verificar (?:su |tu |sua )?(?:cuenta|conta)|fazer login|iniciar sessao|entrar na (?:sua )?conta|redefinir (?:a |sua )?senha|accedi|effettua (?:l')?accesso|reimposta(?:re)? (?:la )?password|verifica (?:il )?(?:tuo )?account|prihlasit se|prihlaste se|prihlaseni|overit ucet|obnovit heslo)(?![\p{L}\p{N}])/iu;
   var downloadI18n = /(?<![\p{L}\p{N}])(?:herunterladen|(?:dokument|datei|anhang) offnen|telecharger|ouvrir (?:le document|la piece jointe|le fichier)|descargar|abrir (?:el |o )?(?:documento|archivo|arquivo|adjunto|anexo)|baixar|scarica(?:re)?|apri (?:il )?(?:documento|file|allegato)|stahnout|stahnete|otevrit (?:dokument|prilohu|soubor))(?![\p{L}\p{N}])/iu;
   var withoutAccents = (text) => text.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "");
@@ -3567,8 +3571,8 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
           `A link downloads ${file.name} from ${destination.host}, a type of file that can run a program.`
         );
       }
-      const page = destination.organization !== senderOrganization && userContentPage(url, destination);
-      if (page && (page.listed || !catalogOwned(destination.organization, catalog))) {
+      const page = destination.organization !== senderOrganization && publishedPage(url, destination, catalog);
+      if (page) {
         add("link-user-content", 0, `A link goes to ${page.host}, a page on ${page.name}, where anyone can publish.`);
         if (hasSignInCue(cleaned, url)) findings.get("link-user-content").signIn = true;
       }
@@ -3604,6 +3608,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
     return destinations;
   }
   var ACTION_CUE = /\b(?:update|verify|confirm|validate|review|pay|renew|restore|unlock|reactivate|secure|sign[\s-]*in|log[\s-]*in|login)\b/iu;
+  var hasActionCue = (text, url) => ACTION_CUE.test(text) || hasSignInCue(text, url);
   function actionLinksAway(links, catalog, organizations, brand) {
     const sites = /* @__PURE__ */ new Set();
     let action = null;
@@ -3615,7 +3620,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
         continue;
       sites.add(organization);
       const text = cleanText(String(link.text ?? ""));
-      if (!action && (ACTION_CUE.test(text) || hasSignInCue(text, info.url))) action = info.destination;
+      if (!action && hasActionCue(text, info.url)) action = info.destination;
     }
     return { sites: sites.size, action };
   }

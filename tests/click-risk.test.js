@@ -176,3 +176,79 @@ test("for every corpus message and its evasion variants, each link behind a link
   }
   assert.ok(flagged > 0, `the corpus holds look-alike links (${flagged})`);
 });
+
+// A first message from a sender the reader has never had mail from: the result is quiet but can't be vouched for.
+const newSender = { name: "Ann", address: "ann@acme-billing.example" };
+
+function newSenderWarnings(links, options = { firstContact: true }) {
+  const result = analyzeMessage({ sender: newSender, links, text: "Hello", attachments: [] }, options);
+  return { result, warned: links.map((link) => linkWarning(link, result, { senderAddress: newSender.address })) };
+}
+
+// A link to another site is what makes such a message one that can't be vouched for.
+const elsewhere = { text: "Read the notes", href: "https://notes.example/story" };
+
+test("a new sender's sign-in, pay, verify, review and download links ask, on its own domain or elsewhere", () => {
+  const links = [
+    { text: "Sign in", href: "https://acme-billing.example/account" },
+    { text: "Read more", href: "https://portal.example/login" },
+    { text: "Pay now", href: "https://acme-billing.example/invoice" },
+    { text: "Verify your email", href: "https://pay-portal.example/v" },
+    { text: "Review the document", href: "https://pay-portal.example/r" },
+    { text: "Download the file", href: "https://acme-billing.example/get" },
+    { text: "Download", href: "https://files.example/get" },
+  ];
+  const { result, warned } = newSenderWarnings(links);
+  assert.ok(result.unvouched);
+  assert.deepEqual(
+    warned.map((warning) => warning?.kind),
+    links.map(() => "new-sender"),
+  );
+  assert.equal(warned[0].destination, "acme-billing.example");
+  assert.equal(warned[0].registrable, "acme-billing.example");
+  assert.equal(warned[0].text, "Sign in");
+  assert.equal(
+    warned[3].reason,
+    "This is the first message from acme-billing.example, and this link asks you to sign in, pay or download something at pay-portal.example.",
+  );
+});
+
+test("plain links of a new sender open as usual", () => {
+  const { result, warned } = newSenderWarnings([
+    elsewhere,
+    { text: "Unsubscribe", href: "https://acme-billing.example/unsubscribe" },
+    { text: "Our article", href: "https://acme-billing.example/blog" },
+  ]);
+  assert.ok(result.unvouched);
+  assert.deepEqual(warned, [null, null, null]);
+});
+
+test("the same action link asks nothing when the sender is not new to the reader", () => {
+  const { result, warned } = newSenderWarnings(
+    [elsewhere, { text: "Pay now", href: "https://pay-portal.example/i" }],
+    {},
+  );
+  assert.equal(result.unvouched, undefined);
+  assert.deepEqual(warned, [null, null]);
+});
+
+test("a new sender's action link to a catalog brand opens as usual, unless anyone can publish that page", () => {
+  const { result, warned } = newSenderWarnings([
+    elsewhere,
+    { text: "Sign in", href: "https://www.paypal.com/signin" },
+    { text: "Review the form", href: "https://docs.google.com/forms/d/e/abc/viewform" },
+  ]);
+  assert.ok(result.unvouched);
+  assert.equal(warned[1], null);
+  assert.equal(warned[2]?.kind, "new-sender");
+});
+
+test("on a warning the strong findings alone decide which links ask", () => {
+  const { result, warned } = newSenderWarnings([
+    { text: "paypal.com", href: "https://evil-site.net/login" },
+    { text: "Pay now", href: "https://pay-portal.example/i" },
+  ]);
+  assert.equal(result.unvouched, undefined);
+  assert.equal(warned[0].kind, "mismatch");
+  assert.equal(warned[1], null);
+});

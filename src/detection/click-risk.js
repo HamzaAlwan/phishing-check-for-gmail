@@ -4,8 +4,9 @@ import { inspectLink, lookalikeTarget } from "./links.js";
 import { isChecked } from "../settings.js";
 import { mixedScript, unicodeHost } from "./scripts.js";
 
-// Only the strongest link findings interrupt a click. Each one is gated on the matching finding in the checked
-// result, so the warning always agrees with the report above the message.
+// On a flagged message only the strongest link findings interrupt a click. Each one is gated on the matching finding in
+// the checked result, so the warning always agrees with the report above the message. On a message from a new sender
+// that can't be vouched for, links that ask the reader to act interrupt too.
 const GATES = {
   mismatch: "link-domain-mismatch",
   lookalike: "link-lookalike",
@@ -22,10 +23,17 @@ function ownedByAnyBrand(organization, brands) {
   );
 }
 
+// A new sender's own sign-in page is the case this exists for, so the sender's own domain is not exempt.
+function isActionFromNewSender(info, brands) {
+  if (!info.asksToAct && !info.file) return false;
+  return info.isPublishedPage || !ownedByAnyBrand(info.destination.organization, brands);
+}
+
 export function linkWarning(link, result, { catalog = defaultCatalog, senderAddress } = {}) {
   if (!isChecked(result)) return null;
   const present = new Set((result.findings ?? []).filter(({ points }) => points > 0).map(({ code }) => code));
-  if (!Object.values(GATES).some((code) => present.has(code))) return null;
+  const hasStrongFinding = Object.values(GATES).some((code) => present.has(code));
+  if (!hasStrongFinding && !result.unvouched) return null;
   const senderOrganization = senderDomain(senderAddress)?.organization;
   const info = inspectLink(link, catalog, { senderOrganization });
   if (info.kind !== "checked" || !info.destination) return null;
@@ -115,6 +123,18 @@ export function linkWarning(link, result, { catalog = defaultCatalog, senderAddr
       registrable,
       reason: note(
         `This sign-in link goes to ${destination}, which isn’t a site of the organization the email claims to be from.`,
+      ),
+    };
+  }
+  if (result.unvouched && isActionFromNewSender(info, brands)) {
+    return {
+      kind: "new-sender",
+      text,
+      shown: null,
+      destination,
+      registrable,
+      reason: note(
+        `This is the first message from ${result.unvouched.sender}, and this link asks you to sign in, pay or download something at ${destination}.`,
       ),
     };
   }

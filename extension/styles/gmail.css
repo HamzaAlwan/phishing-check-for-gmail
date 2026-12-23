@@ -704,6 +704,18 @@ a[data-gpc-flag][data-gpc-flag-theme="dark"] {
   text-decoration-color: #ff8a80 !important;
   background-color: color-mix(in oklab, #ff8a80 12%, transparent) !important;
 }
+/* A new sender's link that asks the reader to act is no finding: a dotted line without tint, in the blue-grey of the
+   "Can’t vouch for this sender" banner (report.css, --gpc-risk). */
+a[data-gpc-flag="new-sender"] {
+  text-decoration-style: dotted !important;
+  text-decoration-color: #455d7b !important;
+  text-decoration-thickness: 2px !important;
+  background-color: transparent !important;
+}
+a[data-gpc-flag="new-sender"][data-gpc-flag-theme="dark"] {
+  text-decoration-color: #b5c9e5 !important;
+  background-color: transparent !important;
+}
 .gpc-link-tip,
 .gpc-link-warning {
   position: fixed;
