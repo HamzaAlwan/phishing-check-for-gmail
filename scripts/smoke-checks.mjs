@@ -170,6 +170,16 @@ export async function checkLabel(page, expected) {
   return { note: label };
 }
 
+// A result without a warning draws no banner in Automatic mode (src/session/silence.js). In Manual mode the banner
+// holds the button that started this check, so it stays.
+export async function checkQuietBanner(page) {
+  const banner = page.locator(BANNER).first();
+  if ((await banner.getAttribute("data-mode")) === "manual")
+    return { note: "Manual mode: the banner holds its button" };
+  if (await banner.isVisible()) fail("no banner on screen", "the banner is on screen");
+  return { note: "no banner on screen" };
+}
+
 export async function checkNoHealthNotice(page) {
   const text = await page.evaluate((selector) => document.querySelector(selector)?.innerText ?? "", HEALTH);
   if (text) fail(`no “${NOT_RUNNING}” notice`, text.replace(/\s+/gu, " ").trim().slice(0, 200));
@@ -548,7 +558,7 @@ export async function runSmoke({ page, context, account, open, styles }) {
         });
       continue;
     }
-    await run(`${title}: a banner appears`, "a banner", () => checkBanner(page));
+    await run(`${title}: the message is checked`, "a checked message", () => checkBanner(page));
     // Without a checked banner every other check of this message would only wait and fail the same way.
     if (results.at(-1).status === "fail") {
       results.push({ name: `${title}: other checks`, status: "skip", note: "not run: no checked banner" });
@@ -567,6 +577,7 @@ export async function runSmoke({ page, context, account, open, styles }) {
       await wholePage(title + " message");
     } else if (item.id === "plain") {
       await run(`${title}: label`, "No strong warning signs", () => checkLabel(page, "No strong warning signs"));
+      await run(`${title}: no banner on screen`, "no banner on screen", () => checkQuietBanner(page));
     } else {
       await run(`${title}: named in Details when a rule uses it`, "the attachment", () => checkAttachment(page));
     }

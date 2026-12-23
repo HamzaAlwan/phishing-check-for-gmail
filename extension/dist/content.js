@@ -5843,6 +5843,7 @@
       summary.append(element(document2, "span", { className: "gpc-summary-note", text: "No matching rules." }));
       if (view.authentication && !view.authentication.methods.every(({ status }) => status === "unavailable"))
         renderAuthentication(summary, view.authentication, { inline: true });
+      summary.append(element(document2, "span", { className: "gpc-summary-note gpc-limits", text: view.limits }));
       return { mode: "concise", concise, authNote };
     }
     if (!result) return { mode: "summary", concise, authNote };
@@ -5965,6 +5966,8 @@
       arithmetic.append(scale);
     } else if (view.score) {
       const numeric = element(document2, "p", { className: "gpc-note gpc-score-summary" });
+      if (!view.why.length)
+        numeric.append(element(document2, "span", { className: "gpc-score", text: view.score }), " · ");
       numeric.append(element(document2, "span", { className: "gpc-thresholds", text: thresholds }), ".");
       arithmetic.append(numeric);
     }
@@ -7890,8 +7893,8 @@
   }
 
   // src/session/silence.js
-  function isBannerSilent(view, { mode, hasAsked }) {
-    return view.risk === "safe" && mode === "automatic" && !hasAsked;
+  function isBannerSilent(view, { mode, hasAsked, hasWarned }) {
+    return view.risk === "safe" && mode === "automatic" && !hasAsked && !hasWarned;
   }
 
   // src/privacy/history.js
@@ -9190,7 +9193,9 @@
   var detailsClosed = (state) => detailsCollapsed(state.details, bannerView(state));
   function applyChrome(state) {
     const view = bannerView(state);
-    state.host.hidden = isBannerSilent(view, { mode: settings.mode, hasAsked: state.hasAsked });
+    if (isWarning(view.label)) state.hasWarned = true;
+    const { hasAsked, hasWarned } = state;
+    state.host.hidden = isBannerSilent(view, { mode: settings.mode, hasAsked, hasWarned });
     const collapsed = detailsCollapsed(state.details, view);
     state.host.dataset.collapsed = collapsed ? "true" : "false";
     state.host.dataset.risk = view.risk;
@@ -9337,6 +9342,8 @@
       details: "auto",
       // The reader asked for this message's check, so its banner shows whatever the result (src/session/silence.js).
       hasAsked: false,
+      // This banner has shown a warning, so it stays when the warning is cleared.
+      hasWarned: false,
       ...createCheck()
     };
     region.id = "gpc-details-" + state.id;

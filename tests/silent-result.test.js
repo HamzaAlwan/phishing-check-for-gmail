@@ -46,6 +46,10 @@ test("a check the reader asked for shows its banner, and so does Manual mode", (
   assert.equal(isBannerSilent(presentResult(quiet), { mode: "manual", hasAsked: false }), false);
 });
 
+test("a banner that showed a warning stays when the warning is cleared", () => {
+  assert.equal(isBannerSilent(presentResult(quiet), { ...automatic, hasWarned: true }), false);
+});
+
 test("a score shows only when something is behind it", () => {
   assert.equal(presentResult(quiet).score, "");
   assert.equal(presentResult(unvouched).score, "");

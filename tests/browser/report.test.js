@@ -55,7 +55,7 @@ async function automatic(context, gmail) {
   await gmail.locator(".gpc-banner[data-collapsed='true']").waitFor({ state: "attached" });
 }
 
-test("a Safe result in Automatic mode draws no banner; asked for, it is short", async () => {
+test("a Safe result in Automatic mode draws no banner; asked for, it is two short lines", async () => {
   await withFixture(async ({ gmail, context }) => {
     await automatic(context, gmail);
     const banner = gmail.locator(".gpc-banner");
@@ -63,7 +63,16 @@ test("a Safe result in Automatic mode draws no banner; asked for, it is short", 
     await askForCheck(context);
     await gmail.getByText("Authentication was not checked.", { exact: true }).waitFor();
     assert.equal(await banner.getByRole("button", { name: "Details", exact: true }).isVisible(), false);
-    assert.ok((await banner.evaluate((node) => node.getBoundingClientRect().height)) <= 64);
+    // The label's line, and under it what the rules never read.
+    const limits = banner.getByText(
+      "Not checked: attachment contents, the pages behind links, and text inside images.",
+    );
+    assert.equal(await limits.isVisible(), true);
+    const tops = await banner.evaluate((node) =>
+      [".gpc-label", ".gpc-limits"].map((selector) => node.querySelector(selector).getBoundingClientRect().top),
+    );
+    assert.ok(tops[1] > tops[0], "the line sits under the label");
+    assert.ok((await banner.evaluate((node) => node.getBoundingClientRect().height)) <= 90);
   });
 });
 

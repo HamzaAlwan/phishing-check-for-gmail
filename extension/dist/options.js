@@ -5646,6 +5646,7 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       summary.append(element(document2, "span", { className: "gpc-summary-note", text: "No matching rules." }));
       if (view.authentication && !view.authentication.methods.every(({ status: status2 }) => status2 === "unavailable"))
         renderAuthentication(summary, view.authentication, { inline: true });
+      summary.append(element(document2, "span", { className: "gpc-summary-note gpc-limits", text: view.limits }));
       return { mode: "concise", concise, authNote };
     }
     if (!result) return { mode: "summary", concise, authNote };
@@ -5768,6 +5769,8 @@ Environment="OLLAMA_ORIGINS=${extensionOrigin}"`,
       arithmetic.append(scale);
     } else if (view.score) {
       const numeric = element(document2, "p", { className: "gpc-note gpc-score-summary" });
+      if (!view.why.length)
+        numeric.append(element(document2, "span", { className: "gpc-score", text: view.score }), " · ");
       numeric.append(element(document2, "span", { className: "gpc-thresholds", text: thresholds2 }), ".");
       arithmetic.append(numeric);
     }

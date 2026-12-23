@@ -23,7 +23,7 @@ import { loadGmailHeaders } from "./providers/gmail-original.js";
 import { element, renderReport } from "./ui/report.js";
 import { badgeFor, presentResult, presentedLabel, threadCounts } from "./ui/guidance.js";
 import { linkChips } from "./ui/link-evidence.js";
-import { LABELS, isChecked, shownLabel, unreadSettings } from "./settings.js";
+import { LABELS, isChecked, isWarning, shownLabel, unreadSettings } from "./settings.js";
 import { AI_AVAILABILITY, AI_CANCEL, AI_REVIEW } from "./ai/messages.js";
 import { buildEmailContext, buildPayload } from "./ai/payload.js";
 import { createInlineAi } from "./ui/inline-ai.js";
@@ -891,7 +891,9 @@ const detailsClosed = (state) => detailsCollapsed(state.details, bannerView(stat
 
 function applyChrome(state) {
   const view = bannerView(state);
-  state.host.hidden = isBannerSilent(view, { mode: settings.mode, hasAsked: state.hasAsked });
+  if (isWarning(view.label)) state.hasWarned = true;
+  const { hasAsked, hasWarned } = state;
+  state.host.hidden = isBannerSilent(view, { mode: settings.mode, hasAsked, hasWarned });
   const collapsed = detailsCollapsed(state.details, view);
   // Written for the stylesheet only; nothing reads it back.
   state.host.dataset.collapsed = collapsed ? "true" : "false";
@@ -1052,6 +1054,8 @@ function createState(message) {
     details: "auto",
     // The reader asked for this message's check, so its banner shows whatever the result (src/session/silence.js).
     hasAsked: false,
+    // This banner has shown a warning, so it stays when the warning is cleared.
+    hasWarned: false,
     ...createCheck(),
   };
   region.id = "gpc-details-" + state.id;

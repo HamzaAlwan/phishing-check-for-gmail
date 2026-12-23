@@ -112,3 +112,59 @@ test("a failed automatic header check stays calm; a failed check the user asked 
     { mode: "automatic" },
   );
 });
+
+// Link text that names only the sender, over another site: Suspicious until Gmail's report confirms the sender.
+const senderNamed = thread.replace("https://support.shop.example/help", "https://different.example/guide");
+const serveOriginal = (context) =>
+  context.route(
+    (url) => url.searchParams.get("view") === "om",
+    (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: "<pre>" + source + "</pre>" }),
+  );
+const NOT_CHECKED = "Not checked: attachment contents, the pages behind links, and text inside images.";
+
+test("a warning that a header check the reader started clears stays on screen, with the focus on the button", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      await serveOriginal(context);
+      const banner = gmail.locator(".gpc-banner");
+      await banner.locator(".gpc-label", { hasText: "Suspicious" }).waitFor();
+      await banner.locator(".gpc-header-button").focus();
+      await gmail.keyboard.press("Enter");
+      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
+      await banner.getByRole("button", { name: "Headers retrieved", exact: true }).waitFor();
+      assert.equal(await banner.isVisible(), true, "the banner the reader was using stays");
+      assert.equal(await gmail.evaluate(() => document.activeElement.textContent), "Headers retrieved");
+      assert.equal(await banner.getByText(NOT_CHECKED, { exact: true }).isVisible(), true);
+      assert.equal(await banner.locator(".gpc-summary-score").count(), 0, "no score beside a result without a warning");
+    },
+    senderNamed,
+    { mode: "automatic", settings: { autoHeaders: false } },
+  );
+});
+
+test("a warning that the automatic header check clears stays on screen, so the reader sees why it went", async () => {
+  await withFixture(
+    async ({ gmail, context }) => {
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      await context.route(
+        (url) => url.searchParams.get("view") === "om",
+        async (route) => {
+          await held;
+          await route.fulfill({ contentType: "text/html; charset=utf-8", body: "<pre>" + source + "</pre>" });
+        },
+      );
+      await gmail.reload();
+      const banner = gmail.locator(".gpc-banner");
+      await banner.locator(".gpc-label", { hasText: "Suspicious" }).waitFor();
+      release();
+      await banner.locator(".gpc-label", { hasText: "No strong warning signs" }).waitFor();
+      assert.equal(await banner.isVisible(), true);
+      assert.equal(await banner.getByText(NOT_CHECKED, { exact: true }).isVisible(), true);
+    },
+    senderNamed,
+    { mode: "automatic" },
+  );
+});

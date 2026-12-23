@@ -94,7 +94,7 @@ test("on pages that satisfy them, every check passes, in Manual mode too", async
       ["Inbox: the list reader finds rows", "pass"],
       ["Inbox: no “Checks are not running” notice", "pass"],
       ["Inbox: Gmail's styles move no banner part", "skip"],
-      ["Mismatch: a banner appears", "pass"],
+      ["Mismatch: the message is checked", "pass"],
       ["Mismatch: label", "pass"],
       ["Mismatch: Details lists the link mismatch", "pass"],
       ["Mismatch: the link is marked", "pass"],
@@ -102,9 +102,10 @@ test("on pages that satisfy them, every check passes, in Manual mode too", async
       ["Mismatch: headers retrieved and read", "pass"],
       ["Mismatch message: no “Checks are not running” notice", "pass"],
       ["Mismatch message: Gmail's styles move no banner part", "pass"],
-      ["Plain: a banner appears", "pass"],
+      ["Plain: the message is checked", "pass"],
       ["Plain: label", "pass"],
-      ["Attachment: a banner appears", "pass"],
+      ["Plain: no banner on screen", "pass"],
+      ["Attachment: the message is checked", "pass"],
       ["Attachment: named in Details when a rule uses it", "pass"],
     ],
   );
@@ -169,7 +170,7 @@ test("a renamed Gmail body class fails the banner check and skips that message's
       .replace('class="a3s aiL"', 'class="zz9"'),
   };
   const { results, diagnostics } = await smoke(pages, { mode: "automatic" });
-  const banner = byName(results, "Mismatch: a banner appears");
+  const banner = byName(results, "Mismatch: the message is checked");
   assert.equal(banner.status, "fail");
   assert.equal(banner.expected, "a checked result in the banner");
   assert.match(

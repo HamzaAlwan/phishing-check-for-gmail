@@ -92,6 +92,8 @@ export function renderReport(container, result, options = {}) {
     // When no result could be read, the summary sentence says so; a row of "Unavailable" would only repeat it.
     if (view.authentication && !view.authentication.methods.every(({ status }) => status === "unavailable"))
       renderAuthentication(summary, view.authentication, { inline: true });
+    // Last and on a line of its own (report.css), so it never moves the label beside it.
+    summary.append(element(document, "span", { className: "gpc-summary-note gpc-limits", text: view.limits }));
     return { mode: "concise", concise, authNote };
   }
   if (!result) return { mode: "summary", concise, authNote };
@@ -236,6 +238,9 @@ export function renderReport(container, result, options = {}) {
   } else if (view.score) {
     // Compact: the score sits beside the label, so the details keep only the thresholds and the arithmetic.
     const numeric = element(document, "p", { className: "gpc-note gpc-score-summary" });
+    // Only a warning has its score beside the label; another result states it here, before the levels it stayed under.
+    if (!view.why.length)
+      numeric.append(element(document, "span", { className: "gpc-score", text: view.score }), " · ");
     numeric.append(element(document, "span", { className: "gpc-thresholds", text: thresholds }), ".");
     arithmetic.append(numeric);
   }

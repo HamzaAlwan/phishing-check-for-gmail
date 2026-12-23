@@ -235,6 +235,10 @@
   color: var(--gpc-muted);
   font-size: 12px;
 }
+/* What the rules never read, under a result with nothing else to list: a line of its own below the label's line. */
+.gpc-summary > .gpc-limits {
+  flex-basis: 100%;
+}
 /* One line whatever the length of the names: with no basis of its own the note never wraps the row. It takes the
    space the other notes leave, up to its own width, and ends in an ellipsis. Details repeat the whole sentence. */
 .gpc-unvouched-note {
