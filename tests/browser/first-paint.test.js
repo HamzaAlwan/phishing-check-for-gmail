@@ -69,8 +69,9 @@ const article = (id) =>
 const page = thread.replace("<title>", "<script>(" + recorder.toString() + ")()</script><title>");
 // A quiet message draws no banner in Automatic mode, so the frames that follow a banner use a warning.
 const toWarning = (html) => html.replaceAll("https://support.shop.example/help", "https://different.example/guide");
+// Right after __record() no frame exists yet, so the last frame can be undefined.
 const settle = (gmail) =>
-  gmail.waitForFunction(() => __frames.at(-1).t > 2400, null, { timeout: 4000 }).then(() => gmail.waitForTimeout(200));
+  gmail.waitForFunction(() => __frames.at(-1)?.t > 2400, null, { timeout: 4000 }).then(() => gmail.waitForTimeout(200));
 
 for (const mode of ["automatic", "manual"]) {
   test(`first frames when Gmail loads and when a message opens (${mode})`, async (t) => {
